@@ -49,9 +49,13 @@ Predict shortages before they happen and coordinate the action that prevents the
 
 ## Context
 
-- Hackathon: AI NXT 2026. Pitch format: 5 minutes + 3 minutes Q&A.
-- Judging rubric: Working Prototype 35%, Problem-Solution Fit 20%, Meaningful AI 15%, Purposeful 5G 15%, Benefit & Sustainability 10%, Presentation 5%.
+- Hackathon: AI NXT 2026, 7–10 Dec 2026 (Malaysia time). Virtual briefing 7 Dec, build days 8–9 Dec, in-person finale at U Mobile EIP Hub 10 Dec. Submission cut-off 10 Dec 2026, 12:00 noon. Pitch format: 5 minutes + 3 minutes Q&A.
+- Judging rubric: Problem fit and user understanding 20%, Meaningful AI 15%, Purposeful 5G 15%, Working prototype/usability/demo 35%, Practical benefit and sustainability 10%, Presentation 5%.
+- Challenge: 03 / Goods & Movable Assets — Real-Time Goods and Inventory Tracking.
+- Submission package: pitch deck (8–10 slides, PDF preferred), AI tool usage proof (Tencent CodeBuddy and/or WorkBuddy), and a demo link with no sign-in barriers.
+- Both AI and 5G must be meaningfully used; simulations must be labelled.
 - Users: Nurse Supervisor, Inventory Controller, Operations Manager.
+- Official event facts captured in `.planning/EVENT.md`.
 - The existing prototype lives in this repo and will be replaced after a baseline commit; its codebase map is in `.planning/codebase/`.
 - Pitch outline (8 slides): The Moment It Matters; Problem & Users; Our Solution; Meaningful AI; Why Ultra5G; Live Demo; Practical Benefit & Sustainability; Scale & Next Step. Full outline saved in `.planning/BRIEF.md`.
 - The prototype may use simulated operational data to demonstrate decision-making, but the rebuild targets real 5G integration.
@@ -59,6 +63,7 @@ Predict shortages before they happen and coordinate the action that prevents the
 ## Constraints
 
 - **Event**: AI NXT 2026 hackathon deadline and pitch format (5 min + 3 min Q&A) — shapes scope.
+- **Submission**: Deck (8–10 slides) + AI tool usage proof (CodeBuddy/WorkBuddy) + demo link by 10 Dec 2026, 12:00 noon.
 - **Network**: Ultra5G is the connectivity story; the rebuild must integrate a real 5G / MEC path, not just label a simulated profile.
 - **Data**: No real patient data; hospital telemetry is simulated or synthetic.
 - **Location**: Rebuild happens in `/Users/vstrdvst/trackwise-ai`; the existing implementation is replaced.
