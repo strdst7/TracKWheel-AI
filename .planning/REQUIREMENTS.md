@@ -1,151 +1,207 @@
 # Requirements: TrackWise AI
 
 **Defined:** 2026-12-08
+**Version:** 1.0
 **Core Value:** Predict shortages before they happen and coordinate the action that prevents them, so no patient waits while staff search for equipment the hospital already owns.
 
-## v1 Requirements
+## Purpose
 
-Requirements for the rebuild. Each maps to a roadmap phase.
+This document defines the official scope of TrackWise AI, split into **V1 (AI NXT submission)** and **V2 (post-hackathon)**. Everything in V1 must strengthen the north-star flow:
 
-### Inventory & Assets
+```
+Patient surge → Demand spike → AI risk analysis → Recommendation
+→ Task assignment → Task completion → Shortage prevented
+```
 
-- [ ] **INV-01**: User can see live wheelchair counts per zone (Ward A, Ward B, Ward C, ED) with available / in use / in transit / cleaning / maintenance states, pushed in real time
-- [ ] **INV-02**: User can browse an asset registry showing asset ID, home zone, current zone, status and last-seen time
-- [ ] **INV-03**: System rejects invalid asset status transitions server-side
-- [ ] **INV-04**: User can see readiness states (clean / dirty / maintenance); only ready units count toward availability
-- [ ] **INV-05**: User can export inventory, tasks and events as CSV and read a documented JSON API
+## v1 Requirements (AI NXT MVP)
+
+### Inventory & Asset Visibility
+
+- [ ] **INV-01**: Wheelchair registry maintains asset ID, location, status and last-seen time
+- [ ] **INV-02**: System shows current wheelchair availability for Ward A, Ward B, Ward C and the Emergency Department
+- [ ] **INV-03**: Live inventory projection maintains available, in-use and total counts
+- [ ] **INV-04**: Changes update the dashboard without a page refresh
+- [ ] **INV-05**: Delivery readiness — the submission package (deployed demo, README, PRD, SDD, pitch deck, demo video, CodeBuddy/WorkBuddy proof, GitHub repo) is complete
 
 ### Intelligence
 
-- [ ] **AI-01**: System forecasts wheelchair demand per zone over a horizon and displays the forecast curve
-- [ ] **AI-02**: System computes a calibrated 0–100 shortage risk score per zone with contributing factors
-- [ ] **AI-03**: System publishes measured AI metrics (backtest error, calibration / Brier, reliability curve) from one source of truth
-- [ ] **AI-04**: Forecast, risk and recommendation values are served by the backend; the client never re-implements the math
+- [ ] **AI-01**: Demand forecast predicts expected wheelchair demand
+- [ ] **AI-02**: Risk score generates shortage risk on a 0–100 range
+- [ ] **AI-03**: Confidence score is generated alongside the forecast and risk
+- [ ] **AI-04**: Historical demand analysis feeds the forecast and the plain-language risk explanation
 
 ### Recommendations
 
-- [ ] **REC-01**: System recommends a redistribution with donor zone, quantity, confidence and rationale
-- [ ] **REC-02**: Recommendation search returns the smallest transfer that keeps the donor zone at or below its own risk threshold
-- [ ] **REC-03**: Recommendation shows projected risk before → after and donor risk before → after
-- [ ] **REC-04**: User can dispatch a recommendation as a workforce task, or decline it with a reason
+- [ ] **REC-01**: Generate recommendation title
+- [ ] **REC-02**: Generate transfer quantity
+- [ ] **REC-03**: Generate projected impact
+- [ ] **REC-04**: Generate confidence score
 
 ### Workforce
 
-- [ ] **WF-01**: Task lifecycle runs created → assigned → accepted → completed, with reject / reassign and timestamps on every transition
-- [ ] **WF-02**: Completing a task applies the stock transfer exactly once (double-complete is a no-op)
-- [ ] **WF-03**: Assigned staff can accept, decline or complete a task from a mobile-friendly view
+- [ ] **WF-01**: Create tasks from recommendations
+- [ ] **WF-02**: Assign workforce tasks
+- [ ] **WF-03**: Task lifecycle supports created → assigned → accepted → completed
+
+### Network / 5G
+
+- [ ] **NET-01**: Ultra5G data path demonstrated: asset event → platform update
+- [ ] **NET-02**: Connected devices / mobile asset visibility for continuously moving wheelchairs
+- [ ] **NET-03**: Real-time propagation of state to the dashboard
+- [ ] **NET-04**: Workforce mobility — mobile staff receive and act on task notifications
+- [ ] **NET-05**: Device density demonstration (RFID readers, scanners and staff devices)
 
 ### Experience
 
-- [ ] **UX-01**: Dashboard shows facility health, highest risk, recommendations, open tasks and the wheelchair pool
-- [ ] **UX-02**: Inventory page lists every zone × category cell with availability and risk band
-- [ ] **UX-03**: Recommendations page shows plan detail, confidence, rationale and a model card
-- [ ] **UX-04**: Workforce page shows the task board across lifecycle columns
-- [ ] **UX-05**: Digital twin shows zones coloured by risk with freshness and link quality
-- [ ] **UX-06**: Each persona (Operations Manager, Inventory Controller, Nurse Supervisor) gets a view shaped for their decisions
-- [ ] **UX-07**: App clearly labels offline / cached mode and keeps the demo running if the API dies
-- [ ] **UX-08**: Impact / ROI view shows before/after search time, utilisation and shortages prevented, with assumptions labelled
+- [ ] **UX-01**: Dashboard displays facility health, risk score, open tasks and recommendations
+- [ ] **UX-02**: Inventory view displays current wheelchair availability and inventory by ward
+- [ ] **UX-03**: Recommendations view displays the recommendation, expected impact and confidence
+- [ ] **UX-04**: Workforce view displays open tasks, task status and assignment state
+- [ ] **UX-05**: Digital twin displays Ward A, Ward B, Ward C and the Emergency Department
+- [ ] **UX-06**: Basic role-oriented views for Operations Manager, Inventory Controller and Nurse Supervisor, without complex authentication
+- [ ] **UX-07**: Accessibility — risk is encoded with label and icon, not colour alone
+- [ ] **UX-08**: Presentation-ready views for the live pitch
 
-### Connectivity
+### Digital Twin
 
-- [ ] **NET-01**: Asset events arrive via MQTT over the 5G edge path and are ingested through the public API with idempotency keys
-- [ ] **NET-02**: System measures and displays per-hop and end-to-end latency, jitter, loss and reliability from real timestamps
-- [ ] **NET-03**: Network panel shows the active path (5G SA / venue fallback) and never labels Wi-Fi or LTE as 5G
-- [ ] **NET-04**: Optional CAMARA Quality-on-Demand adapter sits behind an interface; the demo never blocks on it
-- [ ] **NET-05**: Edge node is deployed on-site over 5G CPE + tunnel
+- [ ] **DT-01**: Ward risk is visible on the twin (green healthy / orange at risk / red critical)
+- [ ] **DT-02**: Risk state updates without refresh
 
-### Demo & Scenarios
+### Demo
 
-- [ ] **DEMO-01**: Ward B scenario runs end-to-end: 8 available → surge → ~91% risk → transfer 4 from Ward C → donor stays safe → ~11% risk → shortage prevented
-- [ ] **DEMO-02**: ED surge scenario runs end-to-end and shows risk responding
-- [ ] **DEMO-03**: One-command atomic reset restores the baseline
-- [ ] **DEMO-04**: Every number in the pitch and README is generated by the demo script, not typed
+- [ ] **DEMO-01**: Ward B shortage scenario: 8 wheelchairs → 91% risk → recommendation → task → 11% risk
+- [ ] **DEMO-02**: Patient surge simulation injects a demand spike
+- [ ] **DEMO-03**: Reset returns the demo to its initial state
+- [ ] **DEMO-04**: Demo values are generated by the application; no hardcoded slide values
 
-## v2 Requirements
+## V1 Success Criteria
 
-Deferred to a future release. Tracked but not in the current roadmap.
+- ✅ Wheelchair availability is visible
+- ✅ Risk score is generated
+- ✅ Recommendation is generated
+- ✅ Task is assigned
+- ✅ Task is completed
+- ✅ Risk decreases
+- ✅ Digital Twin updates
+- ✅ Demo scenario works
 
-### Inventory & Assets
+## v2 Requirements (Post-Hackathon)
 
-- **INV-06**: Append-only audit trail and utilisation / movement history view
-- **INV-07**: Configurable par-level thresholds and alert feed
+Intentionally excluded from the AI NXT submission.
 
-### Categories
+### Additional Asset Types
 
-- **CAT-01**: Emergency carts
-- **CAT-02**: PPE
-- **CAT-03**: Portable medical equipment
+- **V2-ASSET-01**: Emergency carts
+- **V2-ASSET-02**: PPE
+- **V2-ASSET-03**: Portable medical equipment
+
+### Enterprise Operations
+
+- **V2-OPS-01**: Multi-hospital coordination
+- **V2-OPS-02**: Cross-facility resource sharing
+- **V2-OPS-03**: Multi-tenant deployment
+
+### Advanced Ultra5G
+
+- **V2-NET-01**: CAMARA integration
+- **V2-NET-02**: QoD APIs
+- **V2-NET-03**: Advanced network telemetry
+- **V2-NET-04**: 5G edge gateway deployment
+
+### Advanced AI
+
+- **V2-AI-01**: Model registry
+- **V2-AI-02**: Drift detection
+- **V2-AI-03**: Feature store
+- **V2-AI-04**: Automatic retraining
+- **V2-AI-05**: Agentic AI
+- **V2-AI-06**: Operational copilot
+- **V2-AI-07**: Model calibration (Brier score, reliability curve) and calibration reporting
+
+### Reporting & Analytics
+
+- **V2-ANA-01**: CSV export
+- **V2-ANA-02**: PDF reports
+- **V2-ANA-03**: Executive dashboard
+- **V2-ANA-04**: Sustainability dashboard
+
+### User Experience
+
+- **V2-UX-01**: Offline mode
+- **V2-UX-02**: Role-based dashboards (advanced)
+- **V2-UX-03**: Advanced digital twin analytics
 
 ### Platform
 
-- **PLAT-01**: EHR / ERP / CMMS integration (HL7 / FHIR)
-- **PLAT-02**: Physical RTLS tag ingestion (BLE / UWB)
-- **PLAT-03**: Multi-facility coordination
-- **PLAT-04**: Model retraining and drift monitoring
-- **PLAT-05**: Native mobile app
-- **PLAT-06**: SSO
+- **V2-PLAT-01**: Audit trail and utilization history
+- **V2-PLAT-02**: Par-level alerts
+- **V2-PLAT-03**: EHR / ERP / CMMS integration
+- **V2-PLAT-04**: Physical RTLS tag ingestion
+- **V2-PLAT-05**: Native mobile app
+- **V2-PLAT-06**: SSO
+- **V2-PLAT-07**: OpenAPI developer portal
 
 ## Out of Scope
 
-Explicitly excluded. Documented to prevent scope creep.
+Explicitly excluded from all versions. Documented to prevent scope creep.
 
 | Feature | Reason |
 |---------|--------|
-| Chatbot / copilot | The pitch is "AI that does something", not conversational AI; adds surface without decision value |
+| Chatbot / copilot in v1 | The pitch is "AI that does something", not conversational AI |
 | Autonomous redistribution without approval | Staff must own the physical action and its consequences |
-| Multi-tenancy | Isolation and auth complexity with no demo value |
 | Patient-level tracking / patient data | Privacy burden with no benefit for equipment shortages |
-| MLOps UI | Not judgeable in 5 minutes; offline artifacts and metrics are enough |
+| MLOps UI | Not judgeable in 5 minutes |
 | Staff surveillance / leaderboards | Undermines adoption; track assets and tasks, not people |
-| Sub-second "real-time everything" | Humans act on seconds-to-minutes; update storms add complexity |
-| Custom report builder / admin framework | Classic scope creep; export to CSV instead |
+| Sub-second "real-time everything" | Humans act on seconds-to-minutes |
 | Warehouse / retail inventory modes | Different product |
 
 ## Traceability
 
-Which phases cover which requirements. Filled during roadmap creation.
+Which phases cover which requirements. Full mapping in [`docs/requirements-traceability.md`](../docs/requirements-traceability.md).
 
 | Requirement | Phase | Status |
 |-------------|-------|--------|
-| INV-01 | — | Pending |
-| INV-02 | — | Pending |
-| INV-03 | — | Pending |
-| INV-04 | — | Pending |
-| INV-05 | — | Pending |
-| AI-01 | — | Pending |
-| AI-02 | — | Pending |
-| AI-03 | — | Pending |
-| AI-04 | — | Pending |
-| REC-01 | — | Pending |
-| REC-02 | — | Pending |
-| REC-03 | — | Pending |
-| REC-04 | — | Pending |
-| WF-01 | — | Pending |
-| WF-02 | — | Pending |
-| WF-03 | — | Pending |
-| UX-01 | — | Pending |
-| UX-02 | — | Pending |
-| UX-03 | — | Pending |
-| UX-04 | — | Pending |
-| UX-05 | — | Pending |
-| UX-06 | — | Pending |
-| UX-07 | — | Pending |
-| UX-08 | — | Pending |
-| NET-01 | — | Pending |
-| NET-02 | — | Pending |
-| NET-03 | — | Pending |
-| NET-04 | — | Pending |
-| NET-05 | — | Pending |
-| DEMO-01 | — | Pending |
-| DEMO-02 | — | Pending |
-| DEMO-03 | — | Pending |
-| DEMO-04 | — | Pending |
+| INV-01 | Phase 1 | Pending |
+| INV-02 | Phase 1 | Pending |
+| INV-03 | Phase 1 | Pending |
+| INV-04 | Phase 1 | Pending |
+| UX-01 | Phase 1 | Pending |
+| UX-02 | Phase 1 | Pending |
+| AI-01 | Phase 2 | Pending |
+| AI-02 | Phase 2 | Pending |
+| AI-03 | Phase 2 | Pending |
+| AI-04 | Phase 2 | Pending |
+| REC-01 | Phase 3 | Pending |
+| REC-02 | Phase 3 | Pending |
+| REC-03 | Phase 3 | Pending |
+| REC-04 | Phase 3 | Pending |
+| UX-03 | Phase 3 | Pending |
+| WF-01 | Phase 4 | Pending |
+| WF-02 | Phase 4 | Pending |
+| WF-03 | Phase 4 | Pending |
+| UX-04 | Phase 4 | Pending |
+| UX-05 | Phase 5 | Pending |
+| UX-06 | Phase 5 | Pending |
+| UX-07 | Phase 5 | Pending |
+| DT-01 | Phase 5 | Pending |
+| DT-02 | Phase 5 | Pending |
+| NET-01 | Phase 6 | Pending |
+| NET-02 | Phase 6 | Pending |
+| NET-03 | Phase 6 | Pending |
+| NET-04 | Phase 6 | Pending |
+| NET-05 | Phase 6 | Pending |
+| UX-08 | Phase 7 | Pending |
+| DEMO-01 | Phase 7 | Pending |
+| DEMO-02 | Phase 7 | Pending |
+| DEMO-03 | Phase 7 | Pending |
+| DEMO-04 | Phase 7 | Pending |
+| INV-05 | Phase 8 | Pending |
 
 **Coverage:**
-- v1 requirements: 34 total
-- Mapped to phases: 0
-- Unmapped: 34 ⚠️ (expected before roadmap)
+- v1 requirements: 35 total
+- Mapped to phases: 35 ✓
+- Unmapped: 0 ✓
 
 ---
 *Requirements defined: 2026-12-08*
-*Last updated: 2026-12-08 after initial definition*
+*Last updated: 2026-12-08 after scope freeze*
