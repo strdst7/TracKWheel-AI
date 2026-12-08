@@ -18,9 +18,9 @@ Patient surge → Demand spike → AI risk analysis → Recommendation
 ### Inventory & Asset Visibility
 
 - [x] **INV-01**: Wheelchair registry maintains asset ID, location, status and last-seen time
-- [ ] **INV-02**: System shows current wheelchair availability for Ward A, Ward B, Ward C and the Emergency Department
+- [x] **INV-02**: System shows current wheelchair availability for Ward A, Ward B, Ward C and the Emergency Department
 - [x] **INV-03**: Live inventory projection maintains available, in-use and total counts
-- [ ] **INV-04**: Changes update the dashboard without a page refresh
+- [x] **INV-04**: Changes update the dashboard without a page refresh
 - [ ] **INV-05**: Delivery readiness — the submission package (deployed demo, README, PRD, SDD, pitch deck, demo video, CodeBuddy/WorkBuddy proof, GitHub repo) is complete
 
 ### Intelligence
@@ -162,9 +162,9 @@ Which phases cover which requirements. Full mapping in [`docs/requirements-trace
 | Requirement | Phase | Status |
 |-------------|-------|--------|
 | INV-01 | Phase 1 | Complete |
-| INV-02 | Phase 1 | Pending |
+| INV-02 | Phase 1 | Complete |
 | INV-03 | Phase 1 | Complete |
-| INV-04 | Phase 1 | Pending |
+| INV-04 | Phase 1 | Complete |
 | UX-01 | Phase 1 | Pending |
 | UX-02 | Phase 1 | Pending |
 | AI-01 | Phase 2 | Pending |

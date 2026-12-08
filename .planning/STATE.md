@@ -3,15 +3,15 @@ gsd_state_version: 1.0
 milestone: v1.0
 milestone_name: milestone
 status: executing
-stopped_at: Phase 1 context gathered
-last_updated: "2026-12-08T01:22:59.373Z"
+stopped_at: Completed 01-02-PLAN.md
+last_updated: "2026-12-08T01:35:34.863Z"
 last_activity: 2026-12-08
 progress:
   total_phases: 8
   completed_phases: 0
   total_plans: 4
-  completed_plans: 1
-  percent: 25
+  completed_plans: 2
+  percent: 50
 ---
 
 # Project State
@@ -26,11 +26,11 @@ See: .planning/PROJECT.md (updated 2026-12-08)
 ## Current Position
 
 Phase: 01 (Scope Lock & Live Wheelchair Visibility) — EXECUTING
-Plan: 2 of 4
+Plan: 3 of 4
 Status: Ready to execute
 Last activity: 2026-12-08
 
-Progress: [███░░░░░░░] 25%
+Progress: [█████░░░░░] 50%
 
 ## Performance Metrics
 
@@ -53,6 +53,7 @@ Progress: [███░░░░░░░] 25%
 
 *Updated after each plan completion*
 | Phase 01 P01 | 11min | 3 tasks | 12 files |
+| Phase 01 P02 | 3min | 3 tasks | 10 files |
 
 ## Accumulated Context
 
@@ -68,6 +69,9 @@ Recent decisions affecting current work:
 - [Roadmap]: CAMARA / QoD, advanced telemetry and edge gateway deployment are v2; v1 validates the data path, device density and workforce mobility.
 - [Phase 01]: AssetStatus is one closed Literal shared by Asset and AssetAdjust so invalid states are rejected at the Pydantic boundary
 - [Phase 01]: derive_inventory raises on a broken total-vs-counts invariant instead of silently repairing it
+- [Phase 01]: adjust_asset is async so operator adjustments await the same WebSocket publish as every other mutation
+- [Phase 01]: derive_inventory timestamps derive from the ledger, making the projection pure and re-derivable for equality checks
+- [Phase 01]: Simulator selection is deterministic under a seeded Random(2026) so demo ticks are reproducible
 
 ### Pending Todos
 
@@ -93,6 +97,6 @@ None yet.
 
 ## Session Continuity
 
-Last session: 2026-12-08T01:22:49.847Z
-Stopped at: Phase 1 context gathered
+Last session: 2026-12-08T01:35:34.696Z
+Stopped at: Completed 01-02-PLAN.md
 Resume file: None
