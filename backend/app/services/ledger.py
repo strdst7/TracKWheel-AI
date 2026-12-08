@@ -20,6 +20,10 @@ def derive_inventory(assets: list[Asset]) -> list[InventoryItem]:
         total = len(units)
         if total != sum(counts.values()):
             raise ValueError(f"ledger invariant broken in {zone.id}: {total} != {sum(counts.values())}")
+        # Derive timestamps from the ledger too, never from wall-clock time, so the
+        # projection is a pure function of the assets and can be re-derived and
+        # compared for equality (the reconciliation invariant depends on it).
+        last_seen = max((a.last_seen_at for a in units), default=now)
         rows.append(
             InventoryItem(
                 location_id=zone.id,
@@ -33,8 +37,8 @@ def derive_inventory(assets: list[Asset]) -> list[InventoryItem]:
                 in_transit=counts["in_transit"],
                 cleaning=counts["cleaning"],
                 maintenance=counts["maintenance"],
-                last_scan_at=max((a.last_seen_at for a in units), default=now),
-                updated_at=now,
+                last_scan_at=last_seen,
+                updated_at=last_seen,
             )
         )
     return rows
