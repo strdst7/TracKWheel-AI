@@ -2,12 +2,20 @@ from __future__ import annotations
 
 from datetime import datetime
 
-from app.config import get_settings
+import pytest
+from pydantic import ValidationError
+
+from app.config import Settings, get_settings
 
 
 def test_simulator_is_disabled_under_tests():
     # conftest sets TRACKWISE_SIMULATOR_ENABLED=false so realtime tests are deterministic.
     assert get_settings().simulator_enabled is False
+
+
+def test_simulator_interval_must_be_positive():
+    with pytest.raises(ValidationError):
+        Settings(simulator_interval=0)
 
 
 def test_ws_receives_state_after_mutation(client):

@@ -5,6 +5,7 @@ from __future__ import annotations
 
 from functools import lru_cache
 
+from pydantic import Field
 from pydantic_settings import BaseSettings, SettingsConfigDict
 
 
@@ -30,7 +31,7 @@ class Settings(BaseSettings):
 
     #: background ledger event source (third producer next to HTTP and operators)
     simulator_enabled: bool = True
-    simulator_interval: float = 8.0
+    simulator_interval: float = Field(default=8.0, gt=0)
 
     @property
     def origins(self) -> list[str]:

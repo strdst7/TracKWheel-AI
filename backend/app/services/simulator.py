@@ -71,7 +71,8 @@ class LedgerSimulator:
 
     async def _run(self) -> None:
         while True:
-            await asyncio.sleep(get_settings().simulator_interval)
+            # Belt and braces: a non-positive interval would turn this into a busy loop.
+            await asyncio.sleep(max(0.5, get_settings().simulator_interval))
             try:
                 pick = self._pick(get_engine().store.snapshot().assets)
                 if pick is None:
