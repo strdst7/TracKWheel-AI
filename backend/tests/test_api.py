@@ -98,6 +98,24 @@ def test_cross_zone_transfer_pair_moves_one_unit(client):
     assert after["ward-c"]["in_transit"] == 0
 
 
+def test_completed_recommendation_does_not_suppress_the_next_plan(client):
+    client.post("/api/demo/surge", json={"location_id": "ward-b", "arrivals_2h": 30})
+    rec = next(
+        r for r in client.get("/api/recommendations").json() if r["target_location_id"] == "ward-b"
+    )
+    task = client.post(
+        "/api/tasks", json={"recommendation_id": rec["id"], "quantity": 1}
+    ).json()
+    assert client.patch(f"/api/tasks/{task['id']}", json={"status": "accepted"}).status_code == 200
+    assert client.patch(f"/api/tasks/{task['id']}", json={"status": "completed"}).status_code == 200
+
+    # Ward B is still critical after only one unit moved: a new plan must exist.
+    client.post("/api/demo/surge", json={"location_id": "ward-b", "arrivals_2h": 30})
+    plans = [r for r in client.get("/api/recommendations").json() if r["target_location_id"] == "ward-b"]
+    assert plans, "a still-critical ward must keep a plan after a completed transfer"
+    assert all(plan["id"] != rec["id"] for plan in plans)
+
+
 def test_adjust_unknown_asset_is_404(client):
     response = client.post("/api/assets/adjust", json={"asset_code": "WC-999", "status": "cleaning"})
     assert response.status_code == 404

@@ -223,9 +223,18 @@ class OpsEngine:
                 continue
             rec_id = f"rec-{plan.category_id}-{plan.target_location_id}-{plan.donor_location_id}"
             previous = existing.get(rec_id)
-            if previous and previous.status in ("accepted", "completed"):
+            if previous and previous.status == "accepted" and self._task_active(previous.task_id):
                 plans[rec_id] = previous
                 continue
+            if previous and previous.status != "open":
+                # The base id belongs to a closed record (history). Give the new
+                # open plan a sequence suffix so a critical ward is never left
+                # without a plan just because one was completed before.
+                suffix = 2
+                while f"{rec_id}-{suffix}" in existing:
+                    suffix += 1
+                rec_id = f"{rec_id}-{suffix}"
+                previous = existing.get(rec_id)
             plans[rec_id] = Recommendation(
                 id=rec_id,
                 created_at=previous.created_at if previous else now,
@@ -580,6 +589,14 @@ class OpsEngine:
             if task.id == task_id:
                 return task
         return None
+
+    def _task_active(self, task_id: str | None) -> bool:
+        if not task_id:
+            return False
+        for task in self.store.snapshot().tasks:
+            if task.id == task_id:
+                return task.status in ("created", "assigned", "accepted")
+        return False
 
     async def create_task(self, payload: TaskCreate) -> Task:
         rec = self._find_recommendation(payload.recommendation_id) if payload.recommendation_id else None
