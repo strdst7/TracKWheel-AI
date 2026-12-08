@@ -17,6 +17,7 @@ import uuid
 from datetime import datetime, timezone
 from typing import get_args
 
+from app.config import get_settings
 from app.schemas import (
     Asset,
     AssetAdjust,
@@ -89,7 +90,14 @@ class OpsEngine:
 
     # ------------------------------------------------------------------- startup
     async def bootstrap(self) -> None:
-        self.engine_reset()
+        # Seeding is a first-run action, not a restart action: with a persistent
+        # store an existing facility must survive a process restart. The explicit
+        # /demo/reset endpoint is the only path that re-seeds unconditionally.
+        settings = get_settings()
+        if settings.seed_on_start and not self.store.snapshot(1).assets:
+            self.engine_reset()
+        else:
+            self.refresh(reason="startup")
         await self.publish(self.state(), notice="Facility state synchronised")
 
     def engine_reset(self) -> DashboardState:

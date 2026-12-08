@@ -1,5 +1,9 @@
 from __future__ import annotations
 
+import asyncio
+
+from app.deps import get_engine
+
 
 def _inventory_by_zone(client) -> dict[str, dict]:
     return {row["location_id"]: row for row in client.get("/api/inventory").json()}
@@ -128,6 +132,20 @@ def test_surge_keeps_the_locked_demo_numbers(client):
     assert round(cell["score"]) == 91
     assert rec["quantity"] == 4
     assert round(rec["risk_after"]) == 11
+
+
+def test_bootstrap_does_not_wipe_an_existing_store(client):
+    client.post(
+        "/api/events/scan",
+        json={"kind": "rfid", "location_id": "ward-b", "category_id": "wheelchair", "direction": "consume"},
+    )
+    engine = get_engine()
+    before = next(i for i in engine.store.snapshot().inventory if i.location_id == "ward-b")
+
+    asyncio.run(engine.bootstrap())
+
+    after = next(i for i in engine.store.snapshot().inventory if i.location_id == "ward-b")
+    assert (after.available, after.in_use) == (before.available, before.in_use)
 
 
 def test_adjust_unknown_asset_is_404(client):
