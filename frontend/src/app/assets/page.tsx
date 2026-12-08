@@ -27,14 +27,23 @@ const statusLabel = (status: AssetStatus) => status.replace("_", " ");
 export default function AssetsPage() {
   const { state } = useOps();
   const [assets, setAssets] = useState<Asset[]>([]);
+  const [registryError, setRegistryError] = useState(false);
   const [status, setStatus] = useState<"all" | AssetStatus>("all");
   const [zone, setZone] = useState("all");
   const [query, setQuery] = useState("");
 
   // Re-fetch the registry whenever a new snapshot is pushed, so WebSocket state
-  // updates keep the per-unit table in sync without a page reload.
+  // updates keep the per-unit table in sync without a page reload. On failure keep
+  // the last good list and say so: clearing it would show "0 of 0 units" even
+  // though the pushed state still knows every wheelchair.
   useEffect(() => {
-    void api.assets().then(setAssets).catch(() => setAssets([]));
+    void api
+      .assets()
+      .then((next) => {
+        setAssets(next);
+        setRegistryError(false);
+      })
+      .catch(() => setRegistryError(true));
   }, [state?.generated_at]);
 
   if (!state) return null;
@@ -60,6 +69,13 @@ export default function AssetsPage() {
         title="Inventory"
         description="Every wheelchair as an individual record: asset ID, zone, lifecycle status and last-seen time. Availability counts only units in the available state."
       />
+
+      {registryError ? (
+        <p className="mb-4 rounded-lg border border-warn/40 bg-warn-soft px-3 py-2 text-[11px] text-ink-soft">
+          Asset registry unavailable — showing the last known units. The zone counts above still come
+          from the live pushed state.
+        </p>
+      ) : null}
 
       <section className="mb-4 grid grid-cols-1 gap-3 sm:grid-cols-2 xl:grid-cols-4">
         {zones.map((item) => (
