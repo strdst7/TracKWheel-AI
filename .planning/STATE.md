@@ -3,15 +3,15 @@ gsd_state_version: 1.0
 milestone: v1.0
 milestone_name: milestone
 status: executing
-stopped_at: Completed 01-02-PLAN.md
-last_updated: "2026-12-08T01:35:34.863Z"
+stopped_at: Completed 01-03-PLAN.md
+last_updated: "2026-12-08T01:54:34.426Z"
 last_activity: 2026-12-08
 progress:
   total_phases: 8
   completed_phases: 0
   total_plans: 4
-  completed_plans: 2
-  percent: 50
+  completed_plans: 3
+  percent: 75
 ---
 
 # Project State
@@ -26,11 +26,11 @@ See: .planning/PROJECT.md (updated 2026-12-08)
 ## Current Position
 
 Phase: 01 (Scope Lock & Live Wheelchair Visibility) — EXECUTING
-Plan: 3 of 4
+Plan: 4 of 4
 Status: Ready to execute
 Last activity: 2026-12-08
 
-Progress: [█████░░░░░] 50%
+Progress: [████████░░] 75%
 
 ## Performance Metrics
 
@@ -54,6 +54,7 @@ Progress: [█████░░░░░] 50%
 *Updated after each plan completion*
 | Phase 01 P01 | 11min | 3 tasks | 12 files |
 | Phase 01 P02 | 3min | 3 tasks | 10 files |
+| Phase 01 P03 | 12min | 3 tasks | 6 files |
 
 ## Accumulated Context
 
@@ -72,6 +73,9 @@ Recent decisions affecting current work:
 - [Phase 01]: adjust_asset is async so operator adjustments await the same WebSocket publish as every other mutation
 - [Phase 01]: derive_inventory timestamps derive from the ledger, making the projection pure and re-derivable for equality checks
 - [Phase 01]: Simulator selection is deterministic under a seeded Random(2026) so demo ticks are reproducible
+- [Phase 01]: Zone ordering comes from the shared LOCATIONS catalogue while every count comes from state.inventory, so zone ids are never duplicated in page markup
+- [Phase 01]: Placeholder views are intentional empty states naming the phase that fills them; no dead buttons or invented numbers
+- [Phase 01]: The registry keeps client-side filters over one api.assets() fetch and re-fetches on state.generated_at so WebSocket pushes stay live
 
 ### Pending Todos
 
@@ -97,6 +101,6 @@ None yet.
 
 ## Session Continuity
 
-Last session: 2026-12-08T01:35:34.696Z
-Stopped at: Completed 01-02-PLAN.md
+Last session: 2026-12-08T01:54:34.413Z
+Stopped at: Completed 01-03-PLAN.md
 Resume file: None
