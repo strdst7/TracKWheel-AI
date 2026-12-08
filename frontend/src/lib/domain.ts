@@ -211,9 +211,10 @@ export function computeState(state: DashboardState): DashboardState {
   risks.sort((a, b) => b.score - a.score);
 
   const existing = state.recommendations.filter((r) => r.status !== "open");
+  const closedIds = new Set(existing.map((r) => r.id));
   const planned = risks
     .map((cell) => planOne(cell, state.inventory))
-    .filter((r): r is Recommendation => Boolean(r))
+    .filter((r): r is Recommendation => r !== null && !closedIds.has(r.id))
     .map((r) => {
       const prior = state.recommendations.find((p) => p.id === r.id);
       return prior ? { ...r, created_at: prior.created_at } : r;
@@ -263,16 +264,6 @@ export function computeState(state: DashboardState): DashboardState {
       shortage_prevented: existing.filter((r) => r.status === "completed").length,
     },
     generated_at: now().toISOString(),
-  };
-}
-
-export function pruneRecommendations(state: DashboardState): DashboardState {
-  const active = new Set(state.recommendations.filter((r) => r.status === "open").map((r) => r.id));
-  return {
-    ...state,
-    recommendations: state.recommendations.map((r) =>
-      r.status === "open" && !active.has(r.id) ? { ...r, status: "dismissed" as const } : r,
-    ),
   };
 }
 
