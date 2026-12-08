@@ -235,12 +235,13 @@ class TaskPatch(BaseModel):
 
 
 class ScanEvent(BaseModel):
+    """One physical unit per scan: the ledger is per-unit, so there is no quantity."""
+
     kind: Literal["rfid", "qr"] = "rfid"
     location_id: str
     category_id: str
     asset_code: str | None = None
     direction: Literal["consume", "return", "transfer_out", "transfer_in"] = "consume"
-    quantity: int = 1
     actor: str | None = None
 
 
