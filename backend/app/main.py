@@ -40,10 +40,15 @@ app = FastAPI(
     lifespan=lifespan,
 )
 
+origins = settings.origins
 app.add_middleware(
     CORSMiddleware,
-    allow_origins=settings.origins,
-    allow_credentials=True,
+    allow_origins=origins,
+    # Starlette reflects the request Origin and sends credentials when the
+    # wildcard is combined with allow_credentials, letting any site make
+    # credentialed cross-origin calls. Credentials are only safe with an
+    # explicit origin list.
+    allow_credentials=origins != ["*"],
     allow_methods=["*"],
     allow_headers=["*"],
 )
