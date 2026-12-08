@@ -15,9 +15,12 @@ import logging
 import threading
 import uuid
 from datetime import datetime, timezone
+from typing import get_args
 
 from app.schemas import (
     Asset,
+    AssetAdjust,
+    AssetStatus,
     DashboardState,
     Event,
     FacilitySummary,
@@ -36,6 +39,7 @@ from app.schemas import (
 )
 from app.services import seed as seeder
 from app.services.broadcast import hub
+from app.services.ledger import derive_inventory
 from app.services.telemetry import telemetry
 from app.store import Store
 from trackwise_ai.catalog import (
@@ -56,6 +60,17 @@ TASK_FLOW = {
     "accepted": {"completed", "cancelled"},
     "completed": set(),
     "cancelled": set(),
+}
+
+ASSET_STATES = set(get_args(AssetStatus))
+
+#: Scan direction -> (required source state, target state). The ledger is
+#: per-unit, so every scan moves exactly one asset record.
+SCAN_TRANSITIONS: dict[str, tuple[str, str]] = {
+    "consume": ("available", "in_use"),
+    "return": ("in_use", "available"),
+    "transfer_out": ("available", "in_transit"),
+    "transfer_in": ("in_transit", "available"),
 }
 
 
@@ -225,6 +240,106 @@ class OpsEngine:
                 plans[rec.id] = rec
 
         return list(plans.values())
+
+    # -------------------------------------------------------------------- ledger
+    def _find_asset(self, code: str) -> Asset | None:
+        for asset in self.store.snapshot().assets:
+            if asset.code == code:
+                return asset
+        return None
+
+    def _sync_inventory(self) -> None:
+        """Persist the ledger projection so per-zone counters can never drift."""
+        self.store.save_inventory(derive_inventory(self.store.snapshot().assets))
+
+    def _transition(
+        self,
+        asset: Asset,
+        target: str,
+        *,
+        location_id: str | None = None,
+        actor: str | None = None,
+    ) -> Asset:
+        """Validate and apply one lifecycle change, then persist the unit."""
+        if target not in ASSET_STATES:
+            raise ValueError(f"illegal asset transition {asset.status} -> {target}")
+        if location_id is not None:
+            loc = LOCATION_BY_ID.get(location_id)
+            if loc is None:
+                raise ValueError(f"unknown location {location_id}")
+            asset.location_id = loc.id
+            asset.location_name = loc.name
+        asset.status = target  # type: ignore[assignment]
+        asset.last_seen_at = _now()
+        self.store.save_assets([asset])
+        return asset
+
+    def _apply_scan(self, scan: ScanEvent) -> tuple[Asset, str]:
+        """Resolve the unit then map the scan direction onto its lifecycle."""
+        required, target = SCAN_TRANSITIONS[scan.direction]
+        if scan.asset_code:
+            asset = self._find_asset(scan.asset_code)
+            if asset is None:
+                raise ValueError(f"asset not found: {scan.asset_code}")
+            if asset.status != required:
+                raise ValueError(f"illegal asset transition {asset.status} -> {target}")
+        else:
+            loc = LOCATION_BY_ID.get(scan.location_id)
+            if loc is None:
+                raise ValueError(f"unknown location {scan.location_id}")
+            candidates = sorted(
+                (
+                    a
+                    for a in self.store.snapshot().assets
+                    if a.location_id == scan.location_id
+                    and a.category_id == scan.category_id
+                    and a.status == required
+                ),
+                key=lambda a: a.code,
+            )
+            if not candidates:
+                raise ValueError(f"no {required} asset in {loc.name}")
+            asset = candidates[0]
+
+        # transfer_in is the only direction that moves the unit between zones.
+        destination = scan.location_id if scan.direction == "transfer_in" else None
+        asset = self._transition(asset, target, location_id=destination, actor=scan.actor)
+        messages = {
+            "consume": f"RFID checkout: {asset.code} now in use in {asset.location_name}",
+            "return": f"RFID return: {asset.code} available in {asset.location_name}",
+            "transfer_out": f"Asset leaving {asset.location_name}: {asset.code} in transit",
+            "transfer_in": f"Asset arriving {asset.location_name}: {asset.code} available",
+        }
+        return asset, messages[scan.direction]
+
+    async def adjust_asset(self, payload: AssetAdjust) -> Asset:
+        """Operator lifecycle adjustment: any valid status, optional zone move."""
+        with self._lock:
+            asset = self._find_asset(payload.asset_code)
+            if asset is None:
+                raise ValueError(f"asset not found: {payload.asset_code}")
+            if payload.location_id is not None and payload.location_id not in LOCATION_BY_ID:
+                raise ValueError(f"unknown location {payload.location_id}")
+            asset = self._transition(
+                asset,
+                payload.status,
+                location_id=payload.location_id,
+                actor="operator",
+            )
+            self._sync_inventory()
+            self._log(
+                "system",
+                f"Operator set {asset.code} to {asset.status} in {asset.location_name}",
+                location_id=asset.location_id,
+                category_id=asset.category_id,
+                asset_code=asset.code,
+                actor="Operations console",
+                latency_ms=telemetry.loop_latency_ms(telemetry.sample()[0]),
+                payload={"status": asset.status},
+            )
+            state = self.refresh(reason="asset_adjust")
+        await self.publish(state, notice=f"{asset.code} → {asset.status} in {asset.location_name}")
+        return asset
 
     # ------------------------------------------------------------------ mutations
     def refresh(self, reason: str = "risk_recalc") -> DashboardState:
@@ -518,41 +633,28 @@ class OpsEngine:
         return task
 
     def _apply_transfer(self, task: Task) -> None:
-        inventory = {item.key: item for item in self.store.snapshot().inventory}
-        donor_key = f"{task.from_location_id}:{task.category_id}"
-        target_key = f"{task.to_location_id}:{task.category_id}"
-        donor = inventory.get(donor_key)
-        target = inventory.get(target_key)
-        if donor is None or target is None:
-            return
-        moved = min(task.quantity, donor.available)
+        assets = sorted(
+            (
+                a
+                for a in self.store.snapshot().assets
+                if a.location_id == task.from_location_id
+                and a.category_id == task.category_id
+                and a.status == "available"
+            ),
+            key=lambda a: a.code,
+        )
+        moved = min(task.quantity, len(assets))
         if moved <= 0:
             return
-        donor.available -= moved
-        donor.total -= moved
-        donor.updated_at = _now()
-        target.available += moved
-        target.total += moved
-        target.updated_at = _now()
-        target.last_scan_at = _now()
-        target.last_2h_consumption = max(target.last_2h_consumption, moved)
-        self.store.save_inventory([donor, target])
-
-        assets = self.store.snapshot().assets
-        candidates = [
-            a
-            for a in assets
-            if a.location_id == task.from_location_id
-            and a.category_id == task.category_id
-            and a.status == "available"
-        ][:moved]
+        target = LOCATION_BY_ID[task.to_location_id]
+        candidates = assets[:moved]
         for asset in candidates:
-            asset.location_id = task.to_location_id
-            asset.location_name = task.to_location_name
+            asset.location_id = target.id
+            asset.location_name = target.name
             asset.status = "available"
             asset.last_seen_at = _now()
-        if candidates:
-            self.store.save_assets(candidates)
+        self.store.save_assets(candidates)
+        self._sync_inventory()
 
         self._moved_units += moved
         self._log(
@@ -574,59 +676,38 @@ class OpsEngine:
     # --------------------------------------------------------------------- scans
     async def ingest(self, scan: ScanEvent) -> DashboardState:
         latency, delivered = telemetry.sample()
-        inventory = {item.key: item for item in self.store.snapshot().inventory}
-        item = inventory.get(f"{scan.location_id}:{scan.category_id}")
-        if item is None:
-            raise ValueError("unknown inventory cell")
+        with self._lock:
+            asset, message = self._apply_scan(scan)
+            self._sync_inventory()
 
-        delta = max(1, scan.quantity)
-        if scan.direction == "consume":
-            item.available = max(0, item.available - delta)
-            item.last_2h_consumption = min(999, item.last_2h_consumption + delta)
-            message = f"RFID checkout: {delta} {item.unit} of {item.category_name} in {item.location_name}"
-        elif scan.direction == "return":
-            item.available = min(item.total, item.available + delta)
-            message = f"RFID return: {delta} {item.unit} of {item.category_name} in {item.location_name}"
-        elif scan.direction == "transfer_out":
-            item.available = max(0, item.available - delta)
-            item.total = max(0, item.total - delta)
-            message = f"Asset leaving {item.location_name}: {delta} {item.category_name}"
-        else:
-            item.available += delta
-            item.total += delta
-            message = f"Asset arriving {item.location_name}: {delta} {item.category_name}"
-
-        item.last_scan_at = _now()
-        item.updated_at = _now()
-        self.store.save_inventory([item])
-
-        loop = telemetry.loop_latency_ms(latency)
-        kind = "rfid" if scan.kind == "rfid" else "qr"
-        self._log(
-            kind,
-            message if delivered else message + " (retransmitted after loss)",
-            location_id=scan.location_id,
-            category_id=scan.category_id,
-            asset_code=scan.asset_code,
-            actor=scan.actor or "RFID reader",
-            latency_ms=loop,
-            payload={"direction": scan.direction, "delivered": delivered, "radio_ms": latency},
-        )
-        state = self.refresh(reason="scan")
+            loop = telemetry.loop_latency_ms(latency)
+            kind = "rfid" if scan.kind == "rfid" else "qr"
+            self._log(
+                kind,
+                message if delivered else message + " (retransmitted after loss)",
+                location_id=asset.location_id,
+                category_id=asset.category_id,
+                asset_code=asset.code,
+                actor=scan.actor or "RFID reader",
+                latency_ms=loop,
+                payload={"direction": scan.direction, "delivered": delivered, "radio_ms": latency},
+            )
+            state = self.refresh(reason="scan")
         await self.publish(
             state,
-            notice=f"{item.location_name}: {item.category_name} {item.available} available "
-            f"({loop:.0f} ms edge round-trip)",
+            notice=f"{asset.location_name}: {asset.code} {asset.status} ({loop:.0f} ms edge round-trip)",
         )
         return state
 
     # ------------------------------------------------------------------- predict
     def predict(self, request: PredictRequest) -> PredictResponse:
+        cat = CATEGORY_BY_ID.get(request.category_id)
+        if cat is None:
+            raise ValueError("unknown category")
         inventory = {item.key: item for item in self.store.snapshot().inventory}
         item = inventory.get(f"{request.location_id}:{request.category_id}")
         if item is None:
             raise ValueError("unknown inventory cell")
-        cat = CATEGORY_BY_ID[request.category_id]
         occupancy = request.occupancy_ratio or self._occupancy(request.location_id)
         arrivals = (
             request.arrivals_2h

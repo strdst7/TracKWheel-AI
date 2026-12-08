@@ -6,6 +6,8 @@ from fastapi import APIRouter, HTTPException
 
 from app.deps import get_engine
 from app.schemas import (
+    Asset,
+    AssetAdjust,
     DashboardState,
     PredictRequest,
     PredictResponse,
@@ -42,6 +44,15 @@ async def scan(payload: ScanEvent) -> DashboardState:
         return await get_engine().ingest(payload)
     except ValueError as exc:
         raise HTTPException(status_code=400, detail=str(exc)) from exc
+
+
+@router.post("/assets/adjust", response_model=Asset)
+async def adjust_asset(payload: AssetAdjust) -> Asset:
+    try:
+        return await get_engine().adjust_asset(payload)
+    except ValueError as exc:
+        code = 404 if "not found" in str(exc) else 400
+        raise HTTPException(status_code=code, detail=str(exc)) from exc
 
 
 @router.post("/predict", response_model=PredictResponse)
