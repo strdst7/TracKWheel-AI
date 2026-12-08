@@ -1,4 +1,8 @@
-.PHONY: up down logs reset backend frontend train test seed demo
+.PHONY: up down logs reset backend frontend train test test-all setup seed demo
+
+# Local developer environment: backend venv with runtime + test requirements.
+setup:
+	cd backend && uv venv .venv && uv pip install --python .venv/bin/python -r requirements.txt -r requirements-dev.txt
 
 up:
 	docker compose up --build
@@ -22,6 +26,10 @@ train:
 
 test:
 	cd backend && .venv/bin/python -m pytest -q
+
+# Backend suite plus the frontend type contract.
+test-all: test
+	cd frontend && npm run typecheck
 
 reset:
 	curl -s -X POST http://localhost:8000/api/demo/reset | head -c 400; echo

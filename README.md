@@ -219,6 +219,34 @@ API on **http://localhost:8000**, web on **http://localhost:3000**, PostgreSQL o
 
 ---
 
+## Phase 1 developer quick start
+
+The Phase 1 build runs the wheelchair ledger locally with no database at all.
+
+```bash
+make setup      # create backend/.venv and install runtime + test requirements
+make backend    # API on http://localhost:8000 (in-memory store)
+make frontend   # web app on http://localhost:3000 (second terminal)
+```
+
+Checks:
+
+```bash
+make test       # backend pytest suite
+make test-all   # backend suite + frontend typecheck
+```
+
+Simulator controls (environment variables read by the backend):
+
+| Variable | Default | Meaning |
+| --- | --- | --- |
+| `TRACKWISE_SIMULATOR_ENABLED` | `true` | background ledger event source on/off |
+| `TRACKWISE_SIMULATOR_INTERVAL` | `8.0` | seconds between simulated asset events |
+
+Phase 1 ledger facts: wheelchairs only, four zones (Ward A, Ward B, Ward C, ED), five lifecycle states (`available`, `in_use`, `in_transit`, `cleaning`, `maintenance`), and only `available` units count toward availability. Per-zone counts are derived from the per-unit ledger, never incremented by hand.
+
+---
+
 ## API surface
 
 | Method | Path | Purpose |
