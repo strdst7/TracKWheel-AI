@@ -66,7 +66,7 @@ TrackWise AI is rebuilt lean for AI NXT 2026. Eight phases take it from a locked
 **Plans**: 4 plans
 
 Plans:
-- [ ] 01-01-PLAN.md — Ledger foundation: test harness, wheelchair-only catalogue, five-state contracts, derived per-zone projection
+- [x] 01-01-PLAN.md — Ledger foundation: test harness, wheelchair-only catalogue, five-state contracts, derived per-zone projection
 - [ ] 01-02-PLAN.md — Live ledger engine: one-record-per-unit seed, asset-level ingest/adjust, simulator, operator controls, WebSocket push
 - [ ] 01-03-PLAN.md — Dashboard availability board, inventory registry, honest placeholder views, scope-lock artifact
 - [ ] 01-04-PLAN.md — Verification: ledger/projection reconciliation, realtime proof, developer runbook
