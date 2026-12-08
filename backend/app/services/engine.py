@@ -287,17 +287,32 @@ class OpsEngine:
             loc = LOCATION_BY_ID.get(scan.location_id)
             if loc is None:
                 raise ValueError(f"unknown location {scan.location_id}")
-            candidates = sorted(
-                (
-                    a
-                    for a in self.store.snapshot().assets
-                    if a.location_id == scan.location_id
-                    and a.category_id == scan.category_id
-                    and a.status == required
-                ),
-                key=lambda a: a.code,
-            )
+            if scan.direction == "transfer_in":
+                # The unit stays parked in the source zone while in transit, so the
+                # receiving scan may come from another zone: match in-transit units
+                # by category alone and move the unit on receive.
+                candidates = sorted(
+                    (
+                        a
+                        for a in self.store.snapshot().assets
+                        if a.category_id == scan.category_id and a.status == required
+                    ),
+                    key=lambda a: a.code,
+                )
+            else:
+                candidates = sorted(
+                    (
+                        a
+                        for a in self.store.snapshot().assets
+                        if a.location_id == scan.location_id
+                        and a.category_id == scan.category_id
+                        and a.status == required
+                    ),
+                    key=lambda a: a.code,
+                )
             if not candidates:
+                if scan.direction == "transfer_in":
+                    raise ValueError(f"no in-transit {scan.category_id} asset to receive")
                 raise ValueError(f"no {required} asset in {loc.name}")
             asset = candidates[0]
 

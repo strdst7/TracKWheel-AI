@@ -77,6 +77,27 @@ def test_completing_a_task_twice_moves_stock_once(client):
     assert _inventory_by_zone(client) == after_first
 
 
+def test_cross_zone_transfer_pair_moves_one_unit(client):
+    before = _inventory_by_zone(client)
+    out = client.post(
+        "/api/events/scan",
+        json={"kind": "rfid", "location_id": "ward-c", "category_id": "wheelchair", "direction": "transfer_out"},
+    )
+    assert out.status_code == 200
+    assert _inventory_by_zone(client)["ward-c"]["in_transit"] == 1
+
+    inbound = client.post(
+        "/api/events/scan",
+        json={"kind": "rfid", "location_id": "ward-b", "category_id": "wheelchair", "direction": "transfer_in"},
+    )
+    assert inbound.status_code == 200
+
+    after = _inventory_by_zone(client)
+    assert after["ward-b"]["available"] == before["ward-b"]["available"] + 1
+    assert after["ward-c"]["available"] == before["ward-c"]["available"] - 1
+    assert after["ward-c"]["in_transit"] == 0
+
+
 def test_adjust_unknown_asset_is_404(client):
     response = client.post("/api/assets/adjust", json={"asset_code": "WC-999", "status": "cleaning"})
     assert response.status_code == 404
