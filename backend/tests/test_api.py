@@ -159,6 +159,25 @@ def test_surge_is_idempotent_and_clearable(client):
     assert cleared["surges"] == []
 
 
+def test_short_transfer_is_not_marked_completed(client):
+    task = client.post(
+        "/api/tasks",
+        json={
+            "title": "Move 10 from ED",
+            "quantity": 10,
+            "from_location_id": "ed",
+            "to_location_id": "ward-b",
+        },
+    ).json()
+    assert client.patch(f"/api/tasks/{task['id']}", json={"status": "accepted"}).status_code == 200
+    response = client.patch(f"/api/tasks/{task['id']}", json={"status": "completed"})
+    assert response.status_code == 200
+    body = response.json()
+    # ED only had 6 available: the task must stay open, not report a full transfer.
+    assert body["status"] == "accepted"
+    assert body["completed_at"] is None
+
+
 def test_adjust_unknown_asset_is_404(client):
     response = client.post("/api/assets/adjust", json={"asset_code": "WC-999", "status": "cleaning"})
     assert response.status_code == 404

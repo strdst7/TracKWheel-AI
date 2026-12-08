@@ -654,6 +654,7 @@ class OpsEngine:
         if task is None:
             raise ValueError("task not found")
 
+        shortfall = 0
         if patch.assigned_to and not patch.status:
             task.assigned_to = patch.assigned_to
             task.assigned_at = _now()
@@ -667,7 +668,6 @@ class OpsEngine:
                 return task
             if target not in TASK_FLOW[task.status] and target != "cancelled":
                 raise ValueError(f"illegal transition {task.status} -> {target}")
-            task.status = target
             if patch.assigned_to:
                 task.assigned_to = patch.assigned_to
             if target == "assigned":
@@ -675,8 +675,15 @@ class OpsEngine:
             elif target == "accepted":
                 task.accepted_at = _now()
             elif target == "completed":
-                task.completed_at = _now()
-                self._apply_transfer(task)
+                moved = self._apply_transfer(task)
+                if moved < task.quantity:
+                    # The donor could not fulfil the plan: keep the task (and its
+                    # recommendation) open instead of closing a half-done transfer.
+                    shortfall = task.quantity - moved
+                    target = "accepted"
+                else:
+                    task.completed_at = _now()
+            task.status = target
 
         self.store.save_task(task)
 
@@ -686,14 +693,23 @@ class OpsEngine:
             "completed": f"Transfer completed: {task.quantity} {task.category_id} now at {task.to_location_name}",
             "cancelled": "Task cancelled",
         }
+        payload = {"task_id": task.id, "status": task.status}
+        if shortfall:
+            message = (
+                f"Transfer short: {task.quantity - shortfall} of {task.quantity} "
+                f"{task.category_id} now at {task.to_location_name}"
+            )
+            payload["shortfall"] = shortfall
+        else:
+            message = labels.get(task.status, f"Task {task.id} -> {task.status}")
         self._log(
             "task",
-            labels.get(task.status, f"Task {task.id} -> {task.status}"),
+            message,
             location_id=task.to_location_id,
             category_id=task.category_id,
             actor=task.assigned_to,
             latency_ms=telemetry.loop_latency_ms(telemetry.sample()[0]),
-            payload={"task_id": task.id, "status": task.status},
+            payload=payload,
         )
         state = self.refresh(reason=f"task_{task.status}")
         await self.publish(
@@ -702,7 +718,8 @@ class OpsEngine:
         )
         return task
 
-    def _apply_transfer(self, task: Task) -> None:
+    def _apply_transfer(self, task: Task) -> int:
+        """Move as many units as the donor really has; return the number moved."""
         assets = sorted(
             (
                 a
@@ -715,7 +732,7 @@ class OpsEngine:
         )
         moved = min(task.quantity, len(assets))
         if moved <= 0:
-            return
+            return 0
         target = LOCATION_BY_ID[task.to_location_id]
         candidates = assets[:moved]
         for asset in candidates:
@@ -735,13 +752,20 @@ class OpsEngine:
             category_id=task.category_id,
             actor=task.assigned_to,
             latency_ms=telemetry.loop_latency_ms(telemetry.sample()[0]),
-            payload={"from": task.from_location_id, "to": task.to_location_id, "quantity": moved},
+            payload={
+                "from": task.from_location_id,
+                "to": task.to_location_id,
+                "quantity": moved,
+                "requested": task.quantity,
+            },
         )
 
-        rec = self._find_recommendation(task.recommendation_id) if task.recommendation_id else None
-        if rec:
-            rec.status = "completed"
-            self.store.save_recommendations([rec])
+        if moved == task.quantity:
+            rec = self._find_recommendation(task.recommendation_id) if task.recommendation_id else None
+            if rec:
+                rec.status = "completed"
+                self.store.save_recommendations([rec])
+        return moved
 
     # --------------------------------------------------------------------- scans
     async def ingest(self, scan: ScanEvent) -> DashboardState:
