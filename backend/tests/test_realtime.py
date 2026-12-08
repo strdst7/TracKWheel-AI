@@ -1,5 +1,7 @@
 from __future__ import annotations
 
+from datetime import datetime
+
 from app.config import get_settings
 
 
@@ -28,4 +30,40 @@ def test_ws_receives_state_after_mutation(client):
         frame = ws.receive_json()
         assert frame["type"] == "state"
         after = {r["location_id"]: r["available"] for r in frame["data"]["inventory"]}["ward-b"]
+        assert after == before - 1
+
+
+def test_ws_ping_pong(client):
+    with client.websocket_connect("/ws") as ws:
+        assert ws.receive_json()["type"] == "state"
+        ws.send_text("ping")
+        assert ws.receive_json() == {"type": "pong"}
+
+
+def test_ws_state_command(client):
+    with client.websocket_connect("/ws") as ws:
+        initial = ws.receive_json()
+        ws.send_text("state")
+        frame = ws.receive_json()
+        assert frame["type"] == "state"
+        assert datetime.fromisoformat(frame["data"]["generated_at"]) >= datetime.fromisoformat(
+            initial["data"]["generated_at"]
+        )
+
+
+def test_ws_broadcast_after_adjust(client):
+    # WC-002 is seeded available in Ward A; the pushed frame must show Ward A
+    # with one fewer available unit without the client asking for it.
+    with client.websocket_connect("/ws") as ws:
+        initial = ws.receive_json()
+        before = {r["location_id"]: r["available"] for r in initial["data"]["inventory"]}["ward-a"]
+
+        response = client.post(
+            "/api/assets/adjust", json={"asset_code": "WC-002", "status": "cleaning"}
+        )
+        assert response.status_code == 200
+
+        frame = ws.receive_json()
+        assert frame["type"] == "state"
+        after = {r["location_id"]: r["available"] for r in frame["data"]["inventory"]}["ward-a"]
         assert after == before - 1
