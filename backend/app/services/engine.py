@@ -408,8 +408,11 @@ class OpsEngine:
         return state
 
     def state(self) -> DashboardState:
-        snapshot = self.store.snapshot(40)
-        return self._assemble(snapshot)
+        # Reads can run in the threadpool while the event loop mutates the store
+        # or the surge map, so the snapshot + assembly must be atomic.
+        with self._lock:
+            snapshot = self.store.snapshot(40)
+            return self._assemble(snapshot)
 
     # ------------------------------------------------------------------ assembly
     def _assemble(self, snapshot) -> DashboardState:
@@ -599,125 +602,127 @@ class OpsEngine:
         return False
 
     async def create_task(self, payload: TaskCreate) -> Task:
-        rec = self._find_recommendation(payload.recommendation_id) if payload.recommendation_id else None
-        if payload.recommendation_id and rec is None:
-            raise ValueError("recommendation not found")
+        with self._lock:
+            rec = self._find_recommendation(payload.recommendation_id) if payload.recommendation_id else None
+            if payload.recommendation_id and rec is None:
+                raise ValueError("recommendation not found")
 
-        assignee = payload.assigned_to or seeder.TECHNICIANS[len(self.store.snapshot().tasks) % len(seeder.TECHNICIANS)]
-        quantity = payload.quantity if payload.quantity is not None else (rec.quantity if rec else 1)
-        title = payload.title or (rec.title if rec else f"Move {quantity} units")
-        category_id = payload.category_id or (rec.category_id if rec else "wheelchair")
-        from_id = payload.from_location_id or (rec.donor_location_id if rec else "ward-c")
-        to_id = payload.to_location_id or (rec.target_location_id if rec else "ward-b")
-        from_loc = LOCATION_BY_ID.get(from_id)
-        if from_loc is None:
-            raise ValueError(f"unknown location {from_id}")
-        to_loc = LOCATION_BY_ID.get(to_id)
-        if to_loc is None:
-            raise ValueError(f"unknown location {to_id}")
+            assignee = payload.assigned_to or seeder.TECHNICIANS[len(self.store.snapshot().tasks) % len(seeder.TECHNICIANS)]
+            quantity = payload.quantity if payload.quantity is not None else (rec.quantity if rec else 1)
+            title = payload.title or (rec.title if rec else f"Move {quantity} units")
+            category_id = payload.category_id or (rec.category_id if rec else "wheelchair")
+            from_id = payload.from_location_id or (rec.donor_location_id if rec else "ward-c")
+            to_id = payload.to_location_id or (rec.target_location_id if rec else "ward-b")
+            from_loc = LOCATION_BY_ID.get(from_id)
+            if from_loc is None:
+                raise ValueError(f"unknown location {from_id}")
+            to_loc = LOCATION_BY_ID.get(to_id)
+            if to_loc is None:
+                raise ValueError(f"unknown location {to_id}")
 
-        task = Task(
-            id=f"tsk-{uuid.uuid4().hex[:8]}",
-            title=title,
-            description=payload.description or (rec.description if rec else ""),
-            status="assigned" if payload.assigned_to else "created",
-            priority=payload.priority or (rec.priority if rec else "P2"),
-            category_id=category_id,
-            quantity=quantity,
-            from_location_id=from_id,
-            from_location_name=from_loc.name,
-            to_location_id=to_id,
-            to_location_name=to_loc.name,
-            assigned_to=assignee,
-            assigned_at=_now(),
-            eta_minutes=max(6, (rec.handling_minutes if rec else 10) + 4),
-            sla_minutes=payload.sla_minutes,
-            recommendation_id=rec.id if rec else None,
-        )
-        self.store.add_task(task)
+            task = Task(
+                id=f"tsk-{uuid.uuid4().hex[:8]}",
+                title=title,
+                description=payload.description or (rec.description if rec else ""),
+                status="assigned" if payload.assigned_to else "created",
+                priority=payload.priority or (rec.priority if rec else "P2"),
+                category_id=category_id,
+                quantity=quantity,
+                from_location_id=from_id,
+                from_location_name=from_loc.name,
+                to_location_id=to_id,
+                to_location_name=to_loc.name,
+                assigned_to=assignee,
+                assigned_at=_now(),
+                eta_minutes=max(6, (rec.handling_minutes if rec else 10) + 4),
+                sla_minutes=payload.sla_minutes,
+                recommendation_id=rec.id if rec else None,
+            )
+            self.store.add_task(task)
 
-        if rec:
-            rec.status = "accepted"
-            rec.task_id = task.id
-            self.store.save_recommendations([rec])
+            if rec:
+                rec.status = "accepted"
+                rec.task_id = task.id
+                self.store.save_recommendations([rec])
 
-        latency = telemetry.loop_latency_ms(telemetry.sample()[0])
-        self._log(
-            "task",
-            f"Task dispatched to {task.assigned_to}: {task.title}",
-            location_id=task.to_location_id,
-            category_id=task.category_id,
-            actor="TrackWise AI",
-            latency_ms=latency,
-            payload={"task_id": task.id, "sla_minutes": task.sla_minutes},
-        )
-        state = self.refresh(reason="task_created")
+            latency = telemetry.loop_latency_ms(telemetry.sample()[0])
+            self._log(
+                "task",
+                f"Task dispatched to {task.assigned_to}: {task.title}",
+                location_id=task.to_location_id,
+                category_id=task.category_id,
+                actor="TrackWise AI",
+                latency_ms=latency,
+                payload={"task_id": task.id, "sla_minutes": task.sla_minutes},
+            )
+            state = self.refresh(reason="task_created")
         await self.publish(state, notice=f"Workforce task created for {task.to_location_name}")
         return task
 
     async def update_task(self, task_id: str, patch: TaskPatch) -> Task:
-        task = self._find_task(task_id)
-        if task is None:
-            raise ValueError("task not found")
+        with self._lock:
+            task = self._find_task(task_id)
+            if task is None:
+                raise ValueError("task not found")
 
-        shortfall = 0
-        if patch.assigned_to and not patch.status:
-            task.assigned_to = patch.assigned_to
-            task.assigned_at = _now()
-            if task.status == "created":
-                task.status = "assigned"
-        elif patch.status:
-            target = patch.status
-            if target == task.status:
-                # Idempotent PATCH: a retry or double click must not re-run the
-                # completion side effects (moving stock twice).
-                return task
-            if target not in TASK_FLOW[task.status] and target != "cancelled":
-                raise ValueError(f"illegal transition {task.status} -> {target}")
-            if patch.assigned_to:
+            shortfall = 0
+            if patch.assigned_to and not patch.status:
                 task.assigned_to = patch.assigned_to
-            if target == "assigned":
                 task.assigned_at = _now()
-            elif target == "accepted":
-                task.accepted_at = _now()
-            elif target == "completed":
-                moved = self._apply_transfer(task)
-                if moved < task.quantity:
-                    # The donor could not fulfil the plan: keep the task (and its
-                    # recommendation) open instead of closing a half-done transfer.
-                    shortfall = task.quantity - moved
-                    target = "accepted"
-                else:
-                    task.completed_at = _now()
-            task.status = target
+                if task.status == "created":
+                    task.status = "assigned"
+            elif patch.status:
+                target = patch.status
+                if target == task.status:
+                    # Idempotent PATCH: a retry or double click must not re-run the
+                    # completion side effects (moving stock twice).
+                    return task
+                if target not in TASK_FLOW[task.status] and target != "cancelled":
+                    raise ValueError(f"illegal transition {task.status} -> {target}")
+                if patch.assigned_to:
+                    task.assigned_to = patch.assigned_to
+                if target == "assigned":
+                    task.assigned_at = _now()
+                elif target == "accepted":
+                    task.accepted_at = _now()
+                elif target == "completed":
+                    moved = self._apply_transfer(task)
+                    if moved < task.quantity:
+                        # The donor could not fulfil the plan: keep the task (and its
+                        # recommendation) open instead of closing a half-done transfer.
+                        shortfall = task.quantity - moved
+                        target = "accepted"
+                    else:
+                        task.completed_at = _now()
+                task.status = target
 
-        self.store.save_task(task)
+            self.store.save_task(task)
 
-        labels = {
-            "assigned": f"{task.assigned_to} accepted dispatch",
-            "accepted": f"{task.assigned_to} is en route with {task.quantity} {task.category_id}",
-            "completed": f"Transfer completed: {task.quantity} {task.category_id} now at {task.to_location_name}",
-            "cancelled": "Task cancelled",
-        }
-        payload = {"task_id": task.id, "status": task.status}
-        if shortfall:
-            message = (
-                f"Transfer short: {task.quantity - shortfall} of {task.quantity} "
-                f"{task.category_id} now at {task.to_location_name}"
+            labels = {
+                "assigned": f"{task.assigned_to} accepted dispatch",
+                "accepted": f"{task.assigned_to} is en route with {task.quantity} {task.category_id}",
+                "completed": f"Transfer completed: {task.quantity} {task.category_id} now at {task.to_location_name}",
+                "cancelled": "Task cancelled",
+            }
+            payload = {"task_id": task.id, "status": task.status}
+            if shortfall:
+                message = (
+                    f"Transfer short: {task.quantity - shortfall} of {task.quantity} "
+                    f"{task.category_id} now at {task.to_location_name}"
+                )
+                payload["shortfall"] = shortfall
+            else:
+                message = labels.get(task.status, f"Task {task.id} -> {task.status}")
+            self._log(
+                "task",
+                message,
+                location_id=task.to_location_id,
+                category_id=task.category_id,
+                actor=task.assigned_to,
+                latency_ms=telemetry.loop_latency_ms(telemetry.sample()[0]),
+                payload=payload,
             )
-            payload["shortfall"] = shortfall
-        else:
-            message = labels.get(task.status, f"Task {task.id} -> {task.status}")
-        self._log(
-            "task",
-            message,
-            location_id=task.to_location_id,
-            category_id=task.category_id,
-            actor=task.assigned_to,
-            latency_ms=telemetry.loop_latency_ms(telemetry.sample()[0]),
-            payload=payload,
-        )
-        state = self.refresh(reason=f"task_{task.status}")
+            state = self.refresh(reason=f"task_{task.status}")
         await self.publish(
             state,
             notice=f"{task.title} — {task.status}",
