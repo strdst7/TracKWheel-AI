@@ -17,8 +17,8 @@ CREATE INDEX IF NOT EXISTS ix_assets_location ON assets (location_id);
 CREATE INDEX IF NOT EXISTS ix_assets_status   ON assets (status);
 
 CREATE TABLE IF NOT EXISTS inventory (
-    location_id            VARCHAR(48) PRIMARY KEY,
-    category_id            VARCHAR(48) PRIMARY KEY,
+    location_id            VARCHAR(48) NOT NULL,
+    category_id            VARCHAR(48) NOT NULL,
     location_name          VARCHAR(96) NOT NULL,
     category_name          VARCHAR(96) NOT NULL,
     unit                   VARCHAR(24) NOT NULL DEFAULT 'units',
@@ -32,7 +32,8 @@ CREATE TABLE IF NOT EXISTS inventory (
     last_2h_consumption    INTEGER     NOT NULL DEFAULT 0,
     rolling_6h_mean        DOUBLE PRECISION NOT NULL DEFAULT 0,
     last_scan_at           TIMESTAMPTZ NOT NULL DEFAULT now(),
-    updated_at             TIMESTAMPTZ NOT NULL DEFAULT now()
+    updated_at             TIMESTAMPTZ NOT NULL DEFAULT now(),
+    PRIMARY KEY (location_id, category_id)
 );
 CREATE INDEX IF NOT EXISTS ix_inventory_category ON inventory (category_id);
 
