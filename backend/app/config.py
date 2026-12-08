@@ -28,6 +28,10 @@ class Settings(BaseSettings):
     network_profile: str = "5g"
     seed_on_start: bool = True
 
+    #: background ledger event source (third producer next to HTTP and operators)
+    simulator_enabled: bool = True
+    simulator_interval: float = 8.0
+
     @property
     def origins(self) -> list[str]:
         if self.cors_origins.strip() == "*":

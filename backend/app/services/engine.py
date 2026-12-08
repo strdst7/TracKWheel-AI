@@ -341,6 +341,27 @@ class OpsEngine:
         await self.publish(state, notice=f"{asset.code} → {asset.status} in {asset.location_name}")
         return asset
 
+    async def apply_simulated_event(self, asset_code: str, target: str) -> DashboardState:
+        """Third event source: same transition + projection + publish pipeline."""
+        with self._lock:
+            asset = self._find_asset(asset_code)
+            if asset is None:
+                raise ValueError(f"asset not found: {asset_code}")
+            asset = self._transition(asset, target, actor="Simulator")
+            self._sync_inventory()
+            self._log(
+                "rfid",
+                f"Simulated RFID event: {asset.code} {asset.status} in {asset.location_name}",
+                location_id=asset.location_id,
+                category_id=asset.category_id,
+                asset_code=asset.code,
+                actor="Simulator",
+                payload={"target": target},
+            )
+            state = self.refresh(reason="simulated_event")
+        await self.publish(state, notice=f"Simulator: {asset.code} → {asset.status}")
+        return state
+
     # ------------------------------------------------------------------ mutations
     def refresh(self, reason: str = "risk_recalc") -> DashboardState:
         with self._lock:
@@ -491,6 +512,20 @@ class OpsEngine:
                 "label": request.label,
                 "since": _now().isoformat(),
             }
+            # A demand spike visibly consumes availability: up to two lowest-code
+            # available units go in use through the same lifecycle transition.
+            spike = sorted(
+                (
+                    a
+                    for a in self.store.snapshot().assets
+                    if a.location_id == loc.id and a.status == "available"
+                ),
+                key=lambda a: a.code,
+            )[:2]
+            for asset in spike:
+                self._transition(asset, "in_use", actor="Surge")
+            if spike:
+                self._sync_inventory()
             latency, _ = telemetry.sample()
             self._log(
                 "system",

@@ -9,6 +9,7 @@ from fastapi.middleware.cors import CORSMiddleware
 from app.config import get_settings
 from app.deps import get_engine
 from app.routers import demo, read, workflow, ws
+from app.services.simulator import simulator
 from trackwise_ai.catalog import CATEGORIES, FACILITY, LOCATIONS
 
 logging.basicConfig(level=logging.INFO, format="%(asctime)s %(levelname)s %(name)s %(message)s")
@@ -20,10 +21,13 @@ settings = get_settings()
 async def lifespan(app: FastAPI):
     engine = get_engine()
     await engine.bootstrap()
+    if settings.simulator_enabled:
+        simulator.start()
     logging.getLogger("trackwise").info(
         "TrackWise AI ready — store=%s model=%s", type(engine.store).__name__, engine.forecaster.backend
     )
     yield
+    await simulator.stop()
 
 
 app = FastAPI(
