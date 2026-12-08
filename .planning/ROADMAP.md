@@ -69,7 +69,7 @@ Plans:
 - [x] 01-01-PLAN.md — Ledger foundation: test harness, wheelchair-only catalogue, five-state contracts, derived per-zone projection
 - [x] 01-02-PLAN.md — Live ledger engine: one-record-per-unit seed, asset-level ingest/adjust, simulator, operator controls, WebSocket push
 - [x] 01-03-PLAN.md — Dashboard availability board, inventory registry, honest placeholder views, scope-lock artifact
-- [ ] 01-04-PLAN.md — Verification: ledger/projection reconciliation, realtime proof, developer runbook
+- [x] 01-04-PLAN.md — Verification: ledger/projection reconciliation, realtime proof, developer runbook
 
 ### Phase 2: AI Prediction Engine
 **Goal**: Generate real AI outputs: expected demand, a 0–100 risk score, confidence and a plain-language explanation.
