@@ -1,0 +1,38 @@
+flowchart LR
+    subgraph EDGE["Hospital edge · Ultra5G private slice"]
+        RFID["RFID gate"]
+        QR["QR handset"]
+        IOT["IoT asset tag"]
+    end
+
+    subgraph BACK["FastAPI operations engine"]
+        API["REST + WebSocket"]
+        ENG["Ops engine<br/>ingest → compute → plan → publish"]
+        AI["Demand forecaster<br/>Risk engine<br/>Transfer planner"]
+        DB[("PostgreSQL<br/>or memory")]
+    end
+
+    subgraph WEB["Next.js control room"]
+        DASH["Dashboard"]
+        INV["Inventory"]
+        REC["Recommendations"]
+        TASK["Workforce"]
+        TWIN["Digital twin"]
+    end
+
+    RFID --> API
+    QR --> API
+    IOT --> API
+    API --> ENG
+    ENG --> AI
+    AI --> ENG
+    ENG --> DB
+    ENG -->|state push| API
+    API -->|WebSocket| DASH
+    API -->|WebSocket| INV
+    API -->|WebSocket| REC
+    API -->|WebSocket| TASK
+    API -->|WebSocket| TWIN
+    DASH -->|dispatch| API
+    REC -->|dispatch| API
+    TASK -->|accept / complete| API

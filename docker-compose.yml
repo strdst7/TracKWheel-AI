@@ -1,0 +1,73 @@
+name: trackwise-ai
+
+services:
+  db:
+    image: postgres:16-alpine
+    container_name: trackwise-db
+    environment:
+      POSTGRES_USER: trackwise
+      POSTGRES_PASSWORD: trackwise
+      POSTGRES_DB: trackwise
+    volumes:
+      - trackwise_pgdata:/var/lib/postgresql/data
+      - ./database/init:/docker-entrypoint-initdb.d:ro
+    ports:
+      - "5433:5432"
+    healthcheck:
+      test: ["CMD-SHELL", "pg_isready -U trackwise -d trackwise"]
+      interval: 5s
+      timeout: 3s
+      retries: 20
+
+  cache:
+    image: redis:7-alpine
+    container_name: trackwise-cache
+    command: ["redis-server", "--save", "", "--appendonly", "no"]
+    ports:
+      - "6380:6379"
+    healthcheck:
+      test: ["CMD", "redis-cli", "ping"]
+      interval: 5s
+      timeout: 3s
+      retries: 20
+
+  backend:
+    build:
+      context: .
+      dockerfile: backend/Dockerfile
+    container_name: trackwise-api
+    environment:
+      TRACKWISE_ENVIRONMENT: demo
+      TRACKWISE_STORE: postgres
+      TRACKWISE_DATABASE_URL: postgresql+psycopg://trackwise:trackwise@db:5432/trackwise
+      TRACKWISE_REDIS_URL: redis://cache:6379/0
+      TRACKWISE_AI_ARTIFACTS: /app/ai/artifacts
+      TRACKWISE_NETWORK_PROFILE: "5g"
+      TRACKWISE_CORS_ORIGINS: "*"
+    ports:
+      - "8000:8000"
+    depends_on:
+      db:
+        condition: service_healthy
+      cache:
+        condition: service_healthy
+    volumes:
+      - ./ai/artifacts:/app/ai/artifacts
+
+  frontend:
+    build:
+      context: .
+      dockerfile: frontend/Dockerfile
+      args:
+        NEXT_PUBLIC_API_URL: http://localhost:8000
+    container_name: trackwise-web
+    environment:
+      NEXT_PUBLIC_API_URL: http://localhost:8000
+    ports:
+      - "3000:3000"
+    depends_on:
+      backend:
+        condition: service_healthy
+
+volumes:
+  trackwise_pgdata:

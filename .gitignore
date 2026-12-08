@@ -1,0 +1,30 @@
+# --- python -----------------------------------------------------------------
+__pycache__/
+*.py[cod]
+.venv/
+.venv-verify/
+*.egg-info/
+.pytest_cache/
+
+# --- node -------------------------------------------------------------------
+node_modules/
+.next/
+out/
+npm-debug.log*
+yarn-error.log*
+
+# --- env / secrets ----------------------------------------------------------
+.env
+.env.local
+
+# --- data -------------------------------------------------------------------
+*.sqlite
+*.db
+pgdata/
+
+# --- os / editor ------------------------------------------------------------
+.DS_Store
+.idea/
+.vscode/
+playwright-report/
+test-results/

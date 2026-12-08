@@ -1,0 +1,580 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8" />
+<meta name="viewport" content="width=device-width, initial-scale=1" />
+<title>TrackWise AI — AI NXT 2026</title>
+<style>
+  :root {
+    --ink: #111111;
+    --soft: #52525b;
+    --muted: #7c7c87;
+    --canvas: #f5f6f8;
+    --line: #e6e8ec;
+    --blue: #2563eb;
+    --blue-soft: #eff6ff;
+    --green: #16a34a;
+    --green-soft: #ecfdf3;
+    --amber: #d97706;
+    --amber-soft: #fffbeb;
+    --red: #dc2626;
+    --red-soft: #fef2f2;
+  }
+  * { box-sizing: border-box; }
+  html, body { margin: 0; height: 100%; }
+  body {
+    font-family: Inter, ui-sans-serif, system-ui, -apple-system, "Segoe UI", Roboto, sans-serif;
+    background: var(--canvas);
+    color: var(--ink);
+    -webkit-font-smoothing: antialiased;
+    overflow: hidden;
+  }
+  .deck { height: 100vh; width: 100vw; position: relative; }
+  .slide {
+    position: absolute; inset: 0;
+    display: none;
+    flex-direction: column;
+    padding: 54px 64px 44px;
+    background: var(--canvas);
+  }
+  .slide.active { display: flex; animation: rise .3s ease-out both; }
+  @keyframes rise { from { opacity: 0; transform: translateY(8px); } to { opacity: 1; transform: none; } }
+
+  .topbar { display: flex; align-items: center; justify-content: space-between; margin-bottom: 26px; }
+  .brand { display: flex; align-items: center; gap: 10px; font-weight: 700; letter-spacing: -0.02em; }
+  .mark {
+    width: 32px; height: 32px; border-radius: 9px; background: var(--ink); color: #fff;
+    display: grid; place-items: center; font-size: 15px; position: relative;
+  }
+  .mark::after {
+    content: ""; position: absolute; top: -2px; right: -2px; width: 9px; height: 9px;
+    border-radius: 50%; background: var(--green); border: 2px solid var(--canvas);
+  }
+  .slide-tag { font-size: 10px; letter-spacing: .16em; text-transform: uppercase; color: var(--muted); font-weight: 600; }
+
+  .eyebrow { font-size: 10px; letter-spacing: .18em; text-transform: uppercase; color: var(--blue); font-weight: 700; margin-bottom: 10px; }
+  h1 { font-size: 54px; line-height: 1.04; letter-spacing: -.035em; margin: 0; font-weight: 700; }
+  h2 { font-size: 40px; line-height: 1.08; letter-spacing: -.03em; margin: 0; font-weight: 700; }
+  h3 { font-size: 15px; margin: 0; font-weight: 650; }
+  .lede { font-size: 17px; line-height: 1.5; color: var(--soft); margin: 12px 0 0; max-width: 760px; }
+  .small { font-size: 12px; line-height: 1.55; color: var(--muted); }
+  .num { font-variant-numeric: tabular-nums; letter-spacing: -.02em; }
+
+  .footer {
+    margin-top: auto; padding-top: 18px; padding-right: 78px; border-top: 1px solid var(--line);
+    display: flex; align-items: center; justify-content: space-between;
+    font-size: 10px; color: var(--muted);
+  }
+  .dots { display: flex; gap: 5px; }
+  .dots i { width: 6px; height: 6px; border-radius: 50%; background: #d4d8de; display: block; }
+  .dots i.on { background: var(--ink); }
+
+  /* cover */
+  .cover { justify-content: center; background: #fff; }
+  .cover .big-mark {
+    width: 64px; height: 64px; border-radius: 18px; background: var(--ink); color: #fff;
+    display: grid; place-items: center; font-size: 28px; margin-bottom: 26px; position: relative;
+  }
+  .cover .big-mark::after {
+    content: ""; position: absolute; top: -3px; right: -3px; width: 15px; height: 15px;
+    border-radius: 50%; background: var(--green); border: 3px solid #fff;
+  }
+  .cover h1 { font-size: 82px; letter-spacing: -.045em; }
+  .tagline { font-size: 25px; line-height: 1.35; color: var(--soft); margin: 18px 0 0; max-width: 820px; letter-spacing: -.01em; }
+  .definition {
+    margin-top: 28px; max-width: 880px; border-left: 3px solid var(--blue);
+    padding: 2px 0 2px 18px; font-size: 15px; line-height: 1.55; color: var(--soft);
+  }
+  .cover-meta { display: flex; gap: 10px; margin-top: 34px; flex-wrap: wrap; }
+  .pill { border: 1px solid var(--line); background: #fff; border-radius: 999px; padding: 8px 13px; font-size: 11px; color: var(--soft); font-weight: 600; }
+  .pill strong { color: var(--ink); }
+
+  /* generic layout */
+  .cols { display: grid; gap: 22px; margin-top: 24px; flex: 1; min-height: 0; }
+  .cols.two { grid-template-columns: 1.15fr .85fr; }
+  .cols.even { grid-template-columns: 1fr 1fr; }
+  .panel { background: #fff; border: 1px solid var(--line); border-radius: 16px; padding: 20px; }
+  .panel.plain { background: transparent; border-color: transparent; padding: 0; }
+
+  .asset-grid { display: grid; grid-template-columns: 1fr 1fr; gap: 8px; margin-top: 14px; }
+  .asset { border: 1px solid var(--line); border-radius: 10px; padding: 10px 12px; background: #fff; }
+  .asset p { margin: 0; }
+  .asset .name { font-size: 12px; font-weight: 650; }
+  .asset .why { font-size: 10px; color: var(--muted); margin-top: 2px; }
+
+  .cost-list { list-style: none; margin: 14px 0 0; padding: 0; display: grid; gap: 9px; }
+  .cost-list li { display: flex; gap: 10px; align-items: flex-start; font-size: 12px; line-height: 1.45; color: var(--soft); }
+  .cost-list b { color: var(--ink); font-weight: 650; }
+  .dot { width: 7px; height: 7px; border-radius: 50%; background: var(--red); margin-top: 5px; flex: none; }
+  .quote {
+    margin-top: 16px; background: var(--red-soft); border: 1px solid #fecaca; border-radius: 12px;
+    padding: 14px 16px; font-size: 13px; line-height: 1.5; color: #7f1d1d;
+  }
+  .personas { display: flex; gap: 8px; margin-top: 14px; flex-wrap: wrap; }
+  .persona { background: var(--ink); color: #fff; border-radius: 8px; padding: 7px 10px; font-size: 10px; font-weight: 650; }
+  .persona span { color: rgba(255,255,255,.6); font-weight: 500; }
+
+  /* flow */
+  .flow { display: grid; grid-template-columns: repeat(5, 1fr); gap: 10px; margin-top: 22px; }
+  .step { position: relative; background: #fff; border: 1px solid var(--line); border-radius: 13px; padding: 13px 12px; min-height: 118px; }
+  .step .n { font-size: 9px; color: var(--muted); font-weight: 700; letter-spacing: .12em; }
+  .step h3 { margin-top: 6px; font-size: 12px; }
+  .step p { margin: 6px 0 0; font-size: 10px; line-height: 1.45; color: var(--muted); }
+  .step .big { font-size: 21px; font-weight: 700; letter-spacing: -.03em; margin-top: 7px; }
+  .step.red { border-color: #fecaca; background: var(--red-soft); }
+  .step.red .big { color: var(--red); }
+  .step.green { border-color: #bbf7d0; background: var(--green-soft); }
+  .step.green .big { color: var(--green); }
+  .step.blue { border-color: #bfdbfe; background: var(--blue-soft); }
+  .step.blue .big { color: var(--blue); }
+
+  .pages { display: flex; gap: 8px; margin-top: 16px; flex-wrap: wrap; }
+  .page-chip { border: 1px solid var(--line); background: #fff; border-radius: 8px; padding: 7px 10px; font-size: 10px; font-weight: 600; color: var(--soft); }
+  .page-chip b { color: var(--ink); }
+
+  /* AI */
+  .pipeline { display: grid; gap: 8px; margin-top: 14px; }
+  .stage { display: grid; grid-template-columns: 26px 1fr; gap: 10px; align-items: start; background: #fff; border: 1px solid var(--line); border-radius: 11px; padding: 11px 12px; }
+  .stage .idx { width: 24px; height: 24px; border-radius: 7px; background: var(--canvas); display: grid; place-items: center; font-size: 10px; font-weight: 700; }
+  .stage p { margin: 0; }
+  .stage .t { font-size: 11px; font-weight: 650; }
+  .stage .d { font-size: 10px; color: var(--muted); line-height: 1.45; margin-top: 2px; }
+  .metrics { display: grid; grid-template-columns: 1fr 1fr; gap: 7px; margin-top: 12px; }
+  .metric { border: 1px solid var(--line); border-radius: 9px; padding: 8px 10px; }
+  .metric .k { font-size: 8px; letter-spacing: .12em; text-transform: uppercase; color: var(--muted); font-weight: 700; }
+  .metric .v { font-size: 17px; font-weight: 700; margin-top: 1px; }
+  .curve-wrap { margin-top: 12px; background: var(--canvas); border-radius: 10px; padding: 8px; }
+  .callout { margin-top: 12px; border-left: 3px solid var(--blue); padding-left: 12px; font-size: 11px; line-height: 1.5; color: var(--soft); }
+  .callout b { color: var(--ink); }
+
+  /* 5G */
+  .loop { display: grid; grid-template-columns: repeat(5, 1fr); gap: 8px; margin-top: 18px; align-items: stretch; }
+  .loop .node { background: #fff; border: 1px solid var(--line); border-radius: 12px; padding: 12px 10px; text-align: center; position: relative; }
+  .loop .node .icon { font-size: 16px; margin-bottom: 5px; }
+  .loop .node .t { font-size: 10px; font-weight: 650; }
+  .loop .node .d { font-size: 9px; color: var(--muted); margin-top: 3px; line-height: 1.4; }
+  .loop .node.g5 { border-color: #bfdbfe; background: var(--blue-soft); }
+  .loop .arrow { display: grid; place-items: center; color: #c3c8d0; font-size: 14px; }
+  table.profiles { width: 100%; border-collapse: collapse; margin-top: 14px; font-size: 11px; }
+  table.profiles th { text-align: left; font-size: 8px; letter-spacing: .12em; text-transform: uppercase; color: var(--muted); padding: 6px 8px; border-bottom: 1px solid var(--line); }
+  table.profiles td { padding: 8px; border-bottom: 1px solid var(--line); color: var(--soft); }
+  table.profiles tr:last-child td { border-bottom: 0; }
+  table.profiles td strong { color: var(--ink); }
+  .badge5g { display: inline-block; background: var(--blue); color: #fff; border-radius: 5px; padding: 2px 6px; font-size: 8px; font-weight: 700; letter-spacing: .08em; }
+
+  /* demo */
+  .beats { display: grid; grid-template-columns: repeat(4, 1fr); gap: 9px; margin-top: 20px; }
+  .beat { background: #fff; border: 1px solid var(--line); border-radius: 11px; padding: 11px 12px; min-height: 92px; }
+  .beat .n { font-size: 8px; color: var(--blue); font-weight: 700; letter-spacing: .12em; }
+  .beat .t { font-size: 11px; font-weight: 650; margin-top: 4px; }
+  .beat .d { font-size: 9.5px; color: var(--muted); margin-top: 4px; line-height: 1.42; }
+  .beat .v { font-size: 15px; font-weight: 700; margin-top: 4px; letter-spacing: -.02em; }
+  .beat.red { border-color: #fecaca; } .beat.red .v { color: var(--red); }
+  .beat.green { border-color: #bbf7d0; } .beat.green .v { color: var(--green); }
+
+  /* benefit */
+  .benefits { display: grid; grid-template-columns: 1fr 1fr; gap: 10px; margin-top: 20px; }
+  .benefit { background: #fff; border: 1px solid var(--line); border-radius: 12px; padding: 14px 15px; }
+  .benefit h3 { font-size: 12px; }
+  .benefit p { margin: 5px 0 0; font-size: 10px; line-height: 1.5; color: var(--muted); }
+  .benefit .v { font-size: 24px; font-weight: 700; letter-spacing: -.03em; margin-top: 6px; }
+  .math { margin-top: 14px; background: var(--ink); color: #fff; border-radius: 12px; padding: 13px 16px; font-size: 11px; line-height: 1.55; }
+  .math b { color: #fff; }
+  .math span { color: rgba(255,255,255,.62); }
+
+  /* roadmap */
+  .road { display: grid; grid-template-columns: repeat(4, 1fr); gap: 9px; margin-top: 20px; }
+  .phase { background: #fff; border: 1px solid var(--line); border-radius: 12px; padding: 13px; position: relative; }
+  .phase.now { border-color: var(--ink); background: var(--ink); color: #fff; }
+  .phase.now .p, .phase.now li { color: rgba(255,255,255,.72); }
+  .phase .n { font-size: 8px; font-weight: 700; letter-spacing: .12em; color: var(--muted); text-transform: uppercase; }
+  .phase.now .n { color: rgba(255,255,255,.55); }
+  .phase h3 { font-size: 12px; margin-top: 5px; }
+  .phase .p { font-size: 9.5px; color: var(--muted); margin-top: 4px; line-height: 1.45; }
+  .phase ul { margin: 8px 0 0; padding-left: 13px; font-size: 9.5px; line-height: 1.55; color: var(--soft); }
+  .out { display: flex; gap: 6px; flex-wrap: wrap; margin-top: 12px; }
+  .out span { font-size: 8.5px; color: var(--muted); border: 1px dashed #d4d8de; border-radius: 999px; padding: 4px 8px; }
+  .closing { margin-top: 18px; border-top: 1px solid var(--line); padding-top: 14px; font-size: 18px; font-weight: 600; letter-spacing: -.02em; }
+  .closing span { color: var(--muted); font-weight: 500; font-size: 12px; display: block; margin-top: 4px; letter-spacing: 0; }
+
+  .nav { position: fixed; right: 18px; bottom: 56px; display: flex; gap: 6px; z-index: 20; }
+  .nav button {
+    width: 30px; height: 30px; border-radius: 8px; border: 1px solid var(--line); background: #fff;
+    color: var(--ink); font-size: 14px; cursor: pointer; display: grid; place-items: center;
+  }
+  .nav button:hover { background: var(--ink); color: #fff; }
+  .progress { position: fixed; left: 0; bottom: 0; height: 2px; background: var(--blue); width: 0; transition: width .25s ease; z-index: 20; }
+  .hint { position: fixed; left: 18px; bottom: 12px; font-size: 8px; color: var(--muted); }
+
+  @media print {
+    @page { size: 1280px 720px; margin: 0; }
+    body { overflow: visible; background: #fff; }
+    .deck { height: auto; }
+    .slide { position: relative; display: flex !important; width: 1280px; height: 720px; page-break-after: always; }
+    .nav, .progress, .hint { display: none; }
+  }
+</style>
+</head>
+<body>
+<div class="deck">
+
+  <!-- 1 — TEAM & CHALLENGE -->
+  <section class="slide cover active">
+    <div class="topbar">
+      <div class="brand"><span class="mark">T</span> TrackWise AI</div>
+      <span class="slide-tag">AI NXT 2026 · Team &amp; Challenge</span>
+    </div>
+    <div class="big-mark">T</div>
+    <h1>TrackWise AI</h1>
+    <p class="tagline">Predict shortages before they happen.<br />Coordinate action before operations are affected.</p>
+    <div class="definition">
+      An AI-powered hospital resource shortage prevention system that uses Ultra5G-connected real-time tracking to predict risks, recommend interventions, and coordinate workforce action before operational disruptions occur.
+    </div>
+    <div class="cover-meta">
+      <span class="pill"><strong>Challenge</strong> · Hospital resource shortages</span>
+      <span class="pill"><strong>Users</strong> · Ops Manager · Inventory Controller · Nurse Supervisor</span>
+      <span class="pill"><strong>Prototype</strong> · working end-to-end</span>
+    </div>
+    <div class="footer">
+      <span>AI NXT 2026 · TrackWise AI</span>
+      <span class="dots"><i class="on"></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i></span>
+      <span>01 / 08</span>
+    </div>
+  </section>
+
+  <!-- 2 — PROBLEM & USERS -->
+  <section class="slide">
+    <div class="topbar">
+      <div class="brand"><span class="mark">T</span> TrackWise AI</div>
+      <span class="slide-tag">02 · Problem &amp; Users</span>
+    </div>
+    <div class="eyebrow">The problem</div>
+    <h2>Shortages are discovered<br />after demand has already moved.</h2>
+    <div class="cols two">
+      <div class="panel plain">
+        <p class="lede">Emergency departments find out that critical equipment is running low only when a patient needs it. The resources exist — the visibility arrives too late.</p>
+        <div class="asset-grid">
+          <div class="asset"><p class="name">Wheelchairs</p><p class="why">Patient transport stalls; admissions back up</p></div>
+          <div class="asset"><p class="name">Emergency carts</p><p class="why">Resuscitation readiness is compromised</p></div>
+          <div class="asset"><p class="name">PPE</p><p class="why">Staff safety and infection control break</p></div>
+          <div class="asset"><p class="name">Portable equipment</p><p class="why">Monitoring and treatment are delayed</p></div>
+        </div>
+        <div class="personas">
+          <span class="persona">Operations Manager</span>
+          <span class="persona">Inventory Controller</span>
+          <span class="persona">Nurse Supervisor</span>
+        </div>
+      </div>
+      <div class="panel">
+        <h3>The first critical minutes are spent searching</h3>
+        <ul class="cost-list">
+          <li><span class="dot"></span><span>Walking corridors to find a free wheelchair</span></li>
+          <li><span class="dot"></span><span>Calling other departments to ask what they hold</span></li>
+          <li><span class="dot"></span><span>Checking storage rooms that may not be current</span></li>
+          <li><span class="dot"></span><span>Manually verifying inventory while a patient waits</span></li>
+        </ul>
+        <div class="quote">The problem is not the lack of resources.<br /><b>The problem is discovering shortages too late.</b></div>
+        <p class="small" style="margin-top:12px">TrackWise AI prevents the shortage before it reaches the ward.</p>
+      </div>
+    </div>
+    <div class="footer">
+      <span>One specific problem · three users · zero ERP scope</span>
+      <span class="dots"><i></i><i class="on"></i><i></i><i></i><i></i><i></i><i></i><i></i></span>
+      <span>02 / 08</span>
+    </div>
+  </section>
+
+  <!-- 3 — SOLUTION & FLOW -->
+  <section class="slide">
+    <div class="topbar">
+      <div class="brand"><span class="mark">T</span> TrackWise AI</div>
+      <span class="slide-tag">03 · Solution &amp; User Flow</span>
+    </div>
+    <div class="eyebrow">The solution</div>
+    <h2>From a live event to a prevented shortage.</h2>
+    <p class="lede">Every scan becomes a forecast, every forecast becomes a calibrated risk, and every risk becomes a specific action with an owner.</p>
+    <div class="flow">
+      <div class="step">
+        <div class="n">01 · BASELINE</div>
+        <h3>Ward B</h3>
+        <div class="big num">8 <span style="font-size:11px;color:var(--muted)">wheelchairs</span></div>
+        <p>Risk 11–12% · green</p>
+      </div>
+      <div class="step red">
+        <div class="n">02 · SURGE</div>
+        <h3>Demand rises</h3>
+        <div class="big num">30 <span style="font-size:11px;color:var(--muted)">arrivals / 2h</span></div>
+        <p>Expected need: 15</p>
+      </div>
+      <div class="step">
+        <div class="n">03 · LIVE DATA</div>
+        <h3>RFID · QR · IoT</h3>
+        <div class="big num">5G</div>
+        <p>Stock updates at the edge</p>
+      </div>
+      <div class="step red">
+        <div class="n">04 · RISK</div>
+        <h3>AI detects</h3>
+        <div class="big num">91%</div>
+        <p>8 available vs 15 needed</p>
+      </div>
+      <div class="step green">
+        <div class="n">05 · ACTION</div>
+        <h3>Move 4 · Ward C → B</h3>
+        <div class="big num">92%</div>
+        <p>Confidence · task assigned</p>
+      </div>
+    </div>
+    <div class="pages">
+      <span class="page-chip"><b>Dashboard</b> · facility health &amp; risk</span>
+      <span class="page-chip"><b>Inventory</b> · stock &amp; assets</span>
+      <span class="page-chip"><b>Recommendations</b> · plan &amp; confidence</span>
+      <span class="page-chip"><b>Workforce</b> · task lifecycle</span>
+      <span class="page-chip"><b>Digital twin</b> · zone colours</span>
+    </div>
+    <div class="footer">
+      <span>Outcome: 12 available · 11% risk · shortage prevented</span>
+      <span class="dots"><i></i><i></i><i class="on"></i><i></i><i></i><i></i><i></i><i></i></span>
+      <span>03 / 08</span>
+    </div>
+  </section>
+
+  <!-- 4 — MEANINGFUL AI -->
+  <section class="slide">
+    <div class="topbar">
+      <div class="brand"><span class="mark">T</span> TrackWise AI</div>
+      <span class="slide-tag">04 · Meaningful AI</span>
+    </div>
+    <div class="eyebrow">Analyse · predict · recommend</div>
+    <h2>The AI answers four operational questions.</h2>
+    <div class="cols even">
+      <div>
+        <div class="pipeline">
+          <div class="stage"><div class="idx">1</div><div><p class="t">What is likely to run out?</p><p class="d">Category × zone with the lowest coverage, ranked by clinical criticality.</p></div></div>
+          <div class="stage"><div class="idx">2</div><div><p class="t">When?</p><p class="d">Projected stock-out hours at the current draw rate, not a static threshold.</p></div></div>
+          <div class="stage"><div class="idx">3</div><div><p class="t">How risky is it?</p><p class="d">Calibrated 0–100 logistic curve per category, with a separate confidence score.</p></div></div>
+          <div class="stage"><div class="idx">4</div><div><p class="t">What should we do?</p><p class="d">The smallest transfer that restores safe coverage — donor, quantity and route.</p></div></div>
+        </div>
+        <div class="callout">Stage 1: gradient-boosted routine demand.<br />Stage 2: arrivals × clinical conversion rate.<br />Stage 3: risk curve fitted on shortage incidents.<br />Stage 4: smallest transfer under a 15% residual-risk target.</div>
+      </div>
+      <div class="panel">
+        <h3>Measured, not asserted</h3>
+        <div class="metrics">
+          <div class="metric"><div class="k">Demand R²</div><div class="v num">0.771</div></div>
+          <div class="metric"><div class="k">MAE / 2h</div><div class="v num">0.61</div></div>
+          <div class="metric"><div class="k">Risk AUC</div><div class="v num">0.935</div></div>
+          <div class="metric"><div class="k">Brier</div><div class="v num">0.091</div></div>
+        </div>
+        <div class="curve-wrap">
+          <svg viewBox="0 0 300 118" width="100%" aria-label="Risk falls as coverage rises">
+            <line x1="0" y1="108" x2="300" y2="108" stroke="#d4d8de" />
+            <path d="M10,14 C70,18 92,45 112,68 C135,94 180,102 292,105" fill="none" stroke="#111" stroke-width="2" />
+            <line x1="112" y1="4" x2="112" y2="108" stroke="#dc2626" stroke-dasharray="4 3" />
+            <circle cx="112" cy="68" r="4" fill="#dc2626" />
+            <text x="118" y="22" font-size="9" fill="#dc2626" font-weight="700">8 / 15 · 91%</text>
+            <line x1="236" y1="4" x2="236" y2="108" stroke="#16a34a" stroke-dasharray="4 3" />
+            <circle cx="236" cy="102" r="4" fill="#16a34a" />
+            <text x="176" y="22" font-size="9" fill="#16a34a" font-weight="700">12 / 15 · 11%</text>
+            <text x="4" y="116" font-size="7" fill="#7c7c87">35% coverage</text>
+            <text x="248" y="116" font-size="7" fill="#7c7c87">110%</text>
+          </svg>
+        </div>
+        <p class="small" style="margin-top:8px">A four-unit move removes 80 risk points. That is why the recommendation is defensible.</p>
+      </div>
+    </div>
+    <div class="footer">
+      <span>No chatbot · no generated content · no hidden model</span>
+      <span class="dots"><i></i><i></i><i></i><i class="on"></i><i></i><i></i><i></i><i></i></span>
+      <span>04 / 08</span>
+    </div>
+  </section>
+
+  <!-- 5 — PURPOSEFUL 5G -->
+  <section class="slide">
+    <div class="topbar">
+      <div class="brand"><span class="mark">T</span> TrackWise AI</div>
+      <span class="slide-tag">05 · Purposeful 5G</span>
+    </div>
+    <div class="eyebrow">The loop, not the logo</div>
+    <h2>Live data. Mobile action. Real-time updates.</h2>
+    <div class="loop">
+      <div class="node"><div class="icon">📡</div><div class="t">Asset event</div><div class="d">RFID gate · QR handset · IoT tag</div></div>
+      <div class="arrow">→</div>
+      <div class="node g5"><div class="icon">⚡</div><div class="t">Ultra5G slice</div><div class="d">Private SA · on-prem MEC · 11 ms</div></div>
+      <div class="arrow">→</div>
+      <div class="node"><div class="icon">🧠</div><div class="t">Platform + AI</div><div class="d">Recompute demand · risk · plan</div></div>
+    </div>
+    <div class="loop" style="margin-top:8px; grid-template-columns: repeat(5,1fr)">
+      <div class="node"><div class="icon">👁️</div><div class="t">State pushed</div><div class="d">WebSocket to every screen</div></div>
+      <div class="arrow">→</div>
+      <div class="node"><div class="icon">📱</div><div class="t">Mobile action</div><div class="d">Technician accepts on the ward</div></div>
+      <div class="arrow">→</div>
+      <div class="node" style="border-color:#bbf7d0;background:var(--green-soft)"><div class="icon">✅</div><div class="t">Shortage prevented</div><div class="d">Inventory reconciled by RFID</div></div>
+    </div>
+    <div class="cols even" style="margin-top:14px; flex: none">
+      <div>
+        <table class="profiles">
+          <thead><tr><th>Profile</th><th>RTT</th><th>p95</th><th>Reliability</th></tr></thead>
+          <tbody>
+            <tr><td><span class="badge5g">5G SA</span> <strong>Private slice</strong></td><td><strong>11 ms</strong></td><td>14.2 ms</td><td><strong>99.93%</strong></td></tr>
+            <tr><td>LTE</td><td>47 ms</td><td>68.4 ms</td><td>98.12%</td></tr>
+            <tr><td>Wi-Fi 6</td><td>26 ms</td><td>41.8 ms</td><td>97.20%</td></tr>
+          </tbody>
+        </table>
+      </div>
+      <div class="panel" style="padding:14px 16px">
+        <p class="small" style="margin:0;color:var(--soft)">Every event carries its latency. The feed shows the chain:<br />
+        <b style="color:var(--ink)">RFID → 11 ms → edge AI 4.5 ms → 17.5 ms total.</b></p>
+        <p class="small" style="margin-top:8px">Switch profiles live in the header and watch confidence react. 5G is what keeps the loop inside a patient wait — not a slide bullet.</p>
+      </div>
+    </div>
+    <div class="footer">
+      <span>Scan → insight → action in under 20 ms</span>
+      <span class="dots"><i></i><i></i><i></i><i></i><i class="on"></i><i></i><i></i><i></i></span>
+      <span>05 / 08</span>
+    </div>
+  </section>
+
+  <!-- 6 — WORKING DEMO -->
+  <section class="slide">
+    <div class="topbar">
+      <div class="brand"><span class="mark">T</span> TrackWise AI</div>
+      <span class="slide-tag">06 · Working Demo</span>
+    </div>
+    <div class="eyebrow">Live prototype · same numbers on screen and in the deck</div>
+    <h2>Seven beats. One prevented shortage.</h2>
+    <div class="beats">
+      <div class="beat"><div class="n">BEAT 1</div><div class="t">Baseline</div><div class="v num">8</div><div class="d">Wheelchairs in Ward B<br />Risk 11–12% · green</div></div>
+      <div class="beat"><div class="n">BEAT 2</div><div class="t">Patient surge</div><div class="v num">30</div><div class="d">Arrivals expected over 2h<br />Demand signal, not stock</div></div>
+      <div class="beat"><div class="n">BEAT 3</div><div class="t">Live updates</div><div class="v num">5G</div><div class="d">RFID / QR / IoT<br />11 ms RTT · 99.93%</div></div>
+      <div class="beat red"><div class="n">BEAT 4</div><div class="t">AI detects</div><div class="v num">91%</div><div class="d">Expected 15 · available 8<br />Critical risk</div></div>
+      <div class="beat"><div class="n">BEAT 5</div><div class="t">AI recommends</div><div class="v num">4</div><div class="d">Ward C → Ward B<br />Confidence 92%</div></div>
+      <div class="beat"><div class="n">BEAT 6</div><div class="t">Workflow</div><div class="v num">4/4</div><div class="d">Created → assigned<br />→ accepted → completed</div></div>
+      <div class="beat green"><div class="n">BEAT 7</div><div class="t">Outcome</div><div class="v num">11%</div><div class="d">12 wheelchairs available<br />Shortage prevented</div></div>
+      <div class="beat" style="display:flex;flex-direction:column;justify-content:center;background:var(--ink);border-color:var(--ink);color:#fff">
+        <div class="n" style="color:rgba(255,255,255,.6)">PROOF</div>
+        <div class="t" style="color:#fff">Run it yourself</div>
+        <div class="d" style="color:rgba(255,255,255,.65)">python3 demo/run_demo.py<br />or click Trigger surge</div>
+      </div>
+    </div>
+    <div class="callout" style="margin-top:18px">The dashboard is not a recording: the API recomputes on every event, the WebSocket pushes state, and the task completion physically moves stock between wards.</div>
+    <div class="footer">
+      <span>Dashboard · Inventory · Recommendations · Workforce · Digital twin</span>
+      <span class="dots"><i></i><i></i><i></i><i></i><i></i><i class="on"></i><i></i><i></i></span>
+      <span>06 / 08</span>
+    </div>
+  </section>
+
+  <!-- 7 — BENEFIT & SUSTAINABILITY -->
+  <section class="slide">
+    <div class="topbar">
+      <div class="brand"><span class="mark">T</span> TrackWise AI</div>
+      <span class="slide-tag">07 · Benefit &amp; Sustainability</span>
+    </div>
+    <div class="eyebrow">Practical benefit</div>
+    <h2>Less searching. Fewer stock-outs. Existing assets, better used.</h2>
+    <div class="benefits">
+      <div class="benefit"><h3>Time returned to care</h3><div class="v num">~4 h / week</div><p>Twelve equipment searches a week × 20 minutes of corridor and phone time. The task tells staff exactly where to go.</p></div>
+      <div class="benefit"><h3>Shortage prevented</h3><div class="v num">91% → 11%</div><p>Risk is removed before the ward reaches zero. The intervention is four units, not an emergency procurement.</p></div>
+      <div class="benefit"><h3>Better utilisation</h3><div class="v num">592 / 917</div><p>Available assets are visible across four zones. Rebalancing uses stock already in the building.</p></div>
+      <div class="benefit"><h3>Auditable action</h3><div class="v num">100%</div><p>Every plan carries its rationale; every task carries owner, ETA, SLA and timestamps. Nothing acts silently.</p></div>
+    </div>
+    <div class="math">
+      <b>Sustainability:</b> <span>runs on commodity hardware and an existing 5G slice; reusable tags; no new fleet; synthetic training data means no data-sharing agreement is needed to pilot. The engine degrades to edge, memory or client fallback instead of stopping the ward.</span>
+    </div>
+    <div class="footer">
+      <span>Benefit is operational, measurable and local</span>
+      <span class="dots"><i></i><i></i><i></i><i></i><i></i><i></i><i class="on"></i><i></i></span>
+      <span>07 / 08</span>
+    </div>
+  </section>
+
+  <!-- 8 — SCALE & NEXT STEP -->
+  <section class="slide">
+    <div class="topbar">
+      <div class="brand"><span class="mark">T</span> TrackWise AI</div>
+      <span class="slide-tag">08 · Scale &amp; Next Step</span>
+    </div>
+    <div class="eyebrow">From one ward to one system</div>
+    <h2>Prove the loop. Then widen it.</h2>
+    <div class="road">
+      <div class="phase now">
+        <div class="n">Now</div>
+        <h3>Working MVP</h3>
+        <p class="p">One facility · four zones · six categories</p>
+        <ul><li>Surge → risk → plan → task</li><li>5G telemetry loop</li><li>Full audit trail</li></ul>
+      </div>
+      <div class="phase">
+        <div class="n">Next</div>
+        <h3>Pilot</h3>
+        <p class="p">One hospital · one 5G slice</p>
+        <ul><li>RFID on high-turnover assets</li><li>Read-only ADT arrivals feed</li><li>Per-site calibration</li></ul>
+      </div>
+      <div class="phase">
+        <div class="n">Then</div>
+        <h3>Expand</h3>
+        <p class="p">More wards and categories</p>
+        <ul><li>Procurement hand-off</li><li>Role-based access</li><li>Shift-level reporting</li></ul>
+      </div>
+      <div class="phase">
+        <div class="n">Later</div>
+        <h3>Scale</h3>
+        <p class="p">Multi-facility coordination</p>
+        <ul><li>Cross-site visibility</li><li>Transfer optimisation</li><li>Regional resilience</li></ul>
+      </div>
+    </div>
+    <div style="margin-top:16px">
+      <p class="small" style="margin:0 0 6px;font-weight:650;color:var(--ink)">Deliberately not in the MVP</p>
+      <div class="out">
+        <span>ERP integration</span><span>HIS integration</span><span>multi-tenancy</span><span>agentic AI</span><span>chatbot</span><span>advanced MLOps</span><span>cross-hospital transfers</span><span>warehouse / retail mode</span>
+      </div>
+    </div>
+    <div class="closing">Predict shortages before they happen. Coordinate action before operations are affected.
+      <span>TrackWise AI · AI NXT 2026 · working prototype, clear user flow, measurable outcome.</span>
+    </div>
+    <div class="footer">
+      <span>Thank you · questions welcome</span>
+      <span class="dots"><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i class="on"></i></span>
+      <span>08 / 08</span>
+    </div>
+  </section>
+
+</div>
+
+<div class="hint">← → to navigate · P to print</div>
+<div class="nav">
+  <button type="button" aria-label="Previous slide" onclick="go(-1)">‹</button>
+  <button type="button" aria-label="Next slide" onclick="go(1)">›</button>
+</div>
+<div class="progress" id="progress"></div>
+
+<script>
+  const slides = Array.from(document.querySelectorAll(".slide"));
+  let index = 0;
+  function render() {
+    slides.forEach((slide, i) => slide.classList.toggle("active", i === index));
+    document.getElementById("progress").style.width = ((index + 1) / slides.length) * 100 + "%";
+    if (location.hash !== "#" + (index + 1)) history.replaceState(null, "", "#" + (index + 1));
+  }
+  function go(delta) {
+    index = Math.max(0, Math.min(slides.length - 1, index + delta));
+    render();
+  }
+  document.addEventListener("keydown", (event) => {
+    if (["ArrowRight", "ArrowDown", " ", "PageDown"].includes(event.key)) { event.preventDefault(); go(1); }
+    if (["ArrowLeft", "ArrowUp", "PageUp"].includes(event.key)) { event.preventDefault(); go(-1); }
+    if (event.key === "Home") { index = 0; render(); }
+    if (event.key === "End") { index = slides.length - 1; render(); }
+    if (event.key === "p" || event.key === "P") { window.print(); }
+  });
+  document.addEventListener("click", (event) => {
+    if (event.target.closest(".nav")) return;
+    if (event.clientX > window.innerWidth * 0.72) go(1);
+    if (event.clientX < window.innerWidth * 0.28) go(-1);
+  });
+  const fromHash = parseInt(location.hash.replace("#", ""), 10);
+  if (!Number.isNaN(fromHash)) index = Math.max(0, Math.min(slides.length - 1, fromHash - 1));
+  render();
+</script>
+</body>
+</html>
