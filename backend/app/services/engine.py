@@ -543,10 +543,12 @@ class OpsEngine:
             # plan but never the physical ledger. Keeping it side-effect free is
             # what makes the locked story (8 available / 91% / move 4 / 11%)
             # identical in live mode and in the frontend fallback engine.
+            # Repeating the request only updates the signal, so retries are safe.
+            previous = self.surges.get(loc.id)
             self.surges[loc.id] = {
                 "arrivals_2h": float(request.arrivals_2h),
                 "label": request.label,
-                "since": _now().isoformat(),
+                "since": previous["since"] if previous else _now().isoformat(),
             }
             latency, _ = telemetry.sample()
             self._log(

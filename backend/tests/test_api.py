@@ -148,6 +148,17 @@ def test_bootstrap_does_not_wipe_an_existing_store(client):
     assert (after.available, after.in_use) == (before.available, before.in_use)
 
 
+def test_surge_is_idempotent_and_clearable(client):
+    before = _inventory_by_zone(client)
+    first = client.post("/api/demo/surge", json={"location_id": "ward-b", "arrivals_2h": 30}).json()
+    second = client.post("/api/demo/surge", json={"location_id": "ward-b", "arrivals_2h": 30}).json()
+    assert _inventory_by_zone(client) == before
+    assert first["surges"] == second["surges"]
+
+    cleared = client.post("/api/demo/surge/clear").json()
+    assert cleared["surges"] == []
+
+
 def test_adjust_unknown_asset_is_404(client):
     response = client.post("/api/assets/adjust", json={"asset_code": "WC-999", "status": "cleaning"})
     assert response.status_code == 404

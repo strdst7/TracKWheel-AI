@@ -24,6 +24,11 @@ async def trigger_surge(payload: SurgeRequest) -> DashboardState:
         raise HTTPException(status_code=400, detail=str(exc)) from exc
 
 
+@router.post("/surge/clear", response_model=DashboardState)
+async def clear_surge(location_id: str | None = None) -> DashboardState:
+    return await get_engine().clear_surge(location_id)
+
+
 @router.post("/reset", response_model=DashboardState)
 async def reset_scenario() -> DashboardState:
     engine = get_engine()
