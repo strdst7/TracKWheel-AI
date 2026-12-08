@@ -222,11 +222,11 @@ class TaskCreate(BaseModel):
     description: str = ""
     priority: str | None = None
     category_id: str | None = None
-    quantity: int | None = None
+    quantity: int | None = Field(default=None, ge=1)
     from_location_id: str | None = None
     to_location_id: str | None = None
     assigned_to: str | None = None
-    sla_minutes: int = 20
+    sla_minutes: int = Field(default=20, gt=0)
 
 
 class TaskPatch(BaseModel):

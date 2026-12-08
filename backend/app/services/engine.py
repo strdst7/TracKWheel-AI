@@ -604,11 +604,17 @@ class OpsEngine:
             raise ValueError("recommendation not found")
 
         assignee = payload.assigned_to or seeder.TECHNICIANS[len(self.store.snapshot().tasks) % len(seeder.TECHNICIANS)]
-        quantity = payload.quantity or (rec.quantity if rec else 1)
+        quantity = payload.quantity if payload.quantity is not None else (rec.quantity if rec else 1)
         title = payload.title or (rec.title if rec else f"Move {quantity} units")
         category_id = payload.category_id or (rec.category_id if rec else "wheelchair")
         from_id = payload.from_location_id or (rec.donor_location_id if rec else "ward-c")
         to_id = payload.to_location_id or (rec.target_location_id if rec else "ward-b")
+        from_loc = LOCATION_BY_ID.get(from_id)
+        if from_loc is None:
+            raise ValueError(f"unknown location {from_id}")
+        to_loc = LOCATION_BY_ID.get(to_id)
+        if to_loc is None:
+            raise ValueError(f"unknown location {to_id}")
 
         task = Task(
             id=f"tsk-{uuid.uuid4().hex[:8]}",
@@ -619,9 +625,9 @@ class OpsEngine:
             category_id=category_id,
             quantity=quantity,
             from_location_id=from_id,
-            from_location_name=LOCATION_BY_ID[from_id].name,
+            from_location_name=from_loc.name,
             to_location_id=to_id,
-            to_location_name=LOCATION_BY_ID[to_id].name,
+            to_location_name=to_loc.name,
             assigned_to=assignee,
             assigned_at=_now(),
             eta_minutes=max(6, (rec.handling_minutes if rec else 10) + 4),

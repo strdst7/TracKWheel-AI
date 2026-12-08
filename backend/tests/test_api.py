@@ -178,6 +178,19 @@ def test_short_transfer_is_not_marked_completed(client):
     assert body["completed_at"] is None
 
 
+def test_task_with_unknown_location_is_400(client):
+    response = client.post(
+        "/api/tasks", json={"from_location_id": "nope", "to_location_id": "ward-b"}
+    )
+    assert response.status_code == 400
+
+
+def test_task_rejects_non_positive_quantity(client):
+    assert client.post("/api/tasks", json={"quantity": 0}).status_code == 422
+    assert client.post("/api/tasks", json={"quantity": -3}).status_code == 422
+    assert client.post("/api/tasks", json={"sla_minutes": 0}).status_code == 422
+
+
 def test_adjust_unknown_asset_is_404(client):
     response = client.post("/api/assets/adjust", json={"asset_code": "WC-999", "status": "cleaning"})
     assert response.status_code == 404
