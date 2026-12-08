@@ -219,6 +219,16 @@ def test_dispatching_an_accepted_recommendation_is_rejected(client):
     assert client.post("/api/tasks", json={"recommendation_id": rec["id"]}).status_code == 400
 
 
+def test_live_inventory_carries_the_demand_baseline(client):
+    ward_b = _inventory_by_zone(client)["ward-b"]
+    assert ward_b["baseline_demand"] == 10
+    assert ward_b["rolling_6h_mean"] == 10
+
+    state = client.get("/api/facility").json()
+    cell = next(c for c in state["risks"] if c["location_id"] == "ward-b")
+    assert 5 <= cell["score"] <= 20  # the documented ~11-12% baseline
+
+
 def test_adjust_unknown_asset_is_404(client):
     response = client.post("/api/assets/adjust", json={"asset_code": "WC-999", "status": "cleaning"})
     assert response.status_code == 404

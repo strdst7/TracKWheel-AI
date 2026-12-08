@@ -857,7 +857,9 @@ class OpsEngine:
                 location_id=other.location_id,
                 location_name=other.location_name,
                 available=other.available,
-                expected_demand=max(int(round(other.rolling_6h_mean)), other.baseline_demand),
+                # Same per-donor demand calculation the planner uses, so predict
+                # and the dashboard cannot disagree about a donor's surplus.
+                expected_demand=self._demand_for(other)[0],
                 safety_units=cat.safety_units,
             )
             for other in inventory.values()
