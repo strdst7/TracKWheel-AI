@@ -116,6 +116,20 @@ def test_completed_recommendation_does_not_suppress_the_next_plan(client):
     assert all(plan["id"] != rec["id"] for plan in plans)
 
 
+def test_surge_keeps_the_locked_demo_numbers(client):
+    state = client.post(
+        "/api/demo/surge", json={"location_id": "ward-b", "arrivals_2h": 30}
+    ).json()
+    ward_b = next(i for i in state["inventory"] if i["location_id"] == "ward-b")
+    cell = next(c for c in state["risks"] if c["location_id"] == "ward-b")
+    rec = next(r for r in state["recommendations"] if r["target_location_id"] == "ward-b")
+    assert ward_b["available"] == 8
+    assert cell["expected_demand"] == 15
+    assert round(cell["score"]) == 91
+    assert rec["quantity"] == 4
+    assert round(rec["risk_after"]) == 11
+
+
 def test_adjust_unknown_asset_is_404(client):
     response = client.post("/api/assets/adjust", json={"asset_code": "WC-999", "status": "cleaning"})
     assert response.status_code == 404

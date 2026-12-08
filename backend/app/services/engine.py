@@ -531,25 +531,15 @@ class OpsEngine:
         if loc is None:
             raise ValueError(f"unknown location {request.location_id}")
         with self._lock:
+            # A surge is a demand signal, not a movement: it changes risk and the
+            # plan but never the physical ledger. Keeping it side-effect free is
+            # what makes the locked story (8 available / 91% / move 4 / 11%)
+            # identical in live mode and in the frontend fallback engine.
             self.surges[loc.id] = {
                 "arrivals_2h": float(request.arrivals_2h),
                 "label": request.label,
                 "since": _now().isoformat(),
             }
-            # A demand spike visibly consumes availability: up to two lowest-code
-            # available units go in use through the same lifecycle transition.
-            spike = sorted(
-                (
-                    a
-                    for a in self.store.snapshot().assets
-                    if a.location_id == loc.id and a.status == "available"
-                ),
-                key=lambda a: a.code,
-            )[:2]
-            for asset in spike:
-                self._transition(asset, "in_use", actor="Surge")
-            if spike:
-                self._sync_inventory()
             latency, _ = telemetry.sample()
             self._log(
                 "system",
