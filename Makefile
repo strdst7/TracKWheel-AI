@@ -15,8 +15,8 @@ logs:
 
 # Zero-dependency local run: no Postgres, no Redis, no Docker.
 backend:
-	cd backend && TRACKWISE_STORE=memory TRACKWISE_AI_ARTIFACTS=../ai/artifacts \
-		uvicorn app.main:app --reload --port 8000
+	cd backend && PYTHONPATH=../ai:. TRACKWISE_STORE=memory TRACKWISE_AI_ARTIFACTS=../ai/artifacts \
+		.venv/bin/uvicorn app.main:app --reload --port 8000
 
 frontend:
 	cd frontend && npm run dev
