@@ -54,6 +54,29 @@ def test_adjust_moves_one_asset_to_cleaning(client):
     assert ward_a["cleaning"] == 2
 
 
+def test_completing_a_task_twice_moves_stock_once(client):
+    before = _inventory_by_zone(client)
+    task = client.post(
+        "/api/tasks",
+        json={
+            "title": "Move 2 wheelchairs",
+            "quantity": 2,
+            "from_location_id": "ward-c",
+            "to_location_id": "ward-b",
+        },
+    ).json()
+    assert client.patch(f"/api/tasks/{task['id']}", json={"status": "accepted"}).status_code == 200
+    assert client.patch(f"/api/tasks/{task['id']}", json={"status": "completed"}).status_code == 200
+
+    after_first = _inventory_by_zone(client)
+    assert after_first["ward-b"]["available"] == before["ward-b"]["available"] + 2
+    assert after_first["ward-c"]["available"] == before["ward-c"]["available"] - 2
+
+    # A retried completion must be a no-op, not another transfer.
+    assert client.patch(f"/api/tasks/{task['id']}", json={"status": "completed"}).status_code == 200
+    assert _inventory_by_zone(client) == after_first
+
+
 def test_adjust_unknown_asset_is_404(client):
     response = client.post("/api/assets/adjust", json={"asset_code": "WC-999", "status": "cleaning"})
     assert response.status_code == 404

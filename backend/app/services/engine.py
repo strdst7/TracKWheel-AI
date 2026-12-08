@@ -629,9 +629,12 @@ class OpsEngine:
                 task.status = "assigned"
         elif patch.status:
             target = patch.status
-            if target != task.status and target not in TASK_FLOW[task.status]:
-                if target != "cancelled":
-                    raise ValueError(f"illegal transition {task.status} -> {target}")
+            if target == task.status:
+                # Idempotent PATCH: a retry or double click must not re-run the
+                # completion side effects (moving stock twice).
+                return task
+            if target not in TASK_FLOW[task.status] and target != "cancelled":
+                raise ValueError(f"illegal transition {task.status} -> {target}")
             task.status = target
             if patch.assigned_to:
                 task.assigned_to = patch.assigned_to
