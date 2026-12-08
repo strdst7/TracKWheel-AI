@@ -1,89 +1,89 @@
 "use client";
 
-import { useMemo, useState } from "react";
-import { Boxes, ScanLine, Search, TrendingDown } from "lucide-react";
+import { useEffect, useState } from "react";
+import { Accessibility, Search } from "lucide-react";
 
-import { CoverageBar } from "@/components/coverage-bar";
 import { PageHeader } from "@/components/page-header";
-import { RiskBadge } from "@/components/ui/badge";
-import { Button } from "@/components/ui/button";
+import { Badge } from "@/components/ui/badge";
 import { Card, CardBody, CardHeader } from "@/components/ui/card";
-import { CATEGORIES, LOCATIONS } from "@/lib/domain";
-import type { RiskCell } from "@/lib/types";
-import { cn, timeAgo } from "@/lib/utils";
+import { api } from "@/lib/api";
+import { LOCATIONS } from "@/lib/domain";
+import type { Asset, AssetStatus, InventoryItem } from "@/lib/types";
+import { timeAgo } from "@/lib/utils";
 import { useOps } from "@/store/ops";
 
-export default function AssetsPage() {
-  const { state, simulateScan } = useOps();
-  const [query, setQuery] = useState("");
-  const [location, setLocation] = useState("all");
+const STATUSES: AssetStatus[] = ["available", "in_use", "in_transit", "cleaning", "maintenance"];
 
-  const riskByKey = useMemo(() => {
-    const map = new Map<string, RiskCell>();
-    (state?.risks ?? []).forEach((cell) => map.set(`${cell.location_id}:${cell.category_id}`, cell));
-    return map;
-  }, [state?.risks]);
+const STATUS_TONE: Record<AssetStatus, "healthy" | "brand" | "warn" | "neutral"> = {
+  available: "healthy",
+  in_use: "brand",
+  in_transit: "warn",
+  cleaning: "warn",
+  maintenance: "neutral",
+};
+
+const statusLabel = (status: AssetStatus) => status.replace("_", " ");
+
+export default function AssetsPage() {
+  const { state } = useOps();
+  const [assets, setAssets] = useState<Asset[]>([]);
+  const [status, setStatus] = useState<"all" | AssetStatus>("all");
+  const [zone, setZone] = useState("all");
+  const [query, setQuery] = useState("");
+
+  // Re-fetch the registry whenever a new snapshot is pushed, so WebSocket state
+  // updates keep the per-unit table in sync without a page reload.
+  useEffect(() => {
+    void api.assets().then(setAssets).catch(() => setAssets([]));
+  }, [state?.generated_at]);
 
   if (!state) return null;
 
-  const rows = state.inventory
-    .map((item) => ({ item, risk: riskByKey.get(`${item.location_id}:${item.category_id}`) }))
-    .filter(({ item }) => location === "all" || item.location_id === location)
-    .filter(({ item }) =>
+  const wheelchairs = assets.filter((asset) => asset.category_id === "wheelchair");
+  const rows = wheelchairs
+    .filter((asset) => status === "all" || asset.status === status)
+    .filter((asset) => zone === "all" || asset.location_id === zone)
+    .filter((asset) =>
       query.trim().length === 0
         ? true
-        : `${item.category_name} ${item.location_name} ${item.category_id}`
-            .toLowerCase()
-            .includes(query.toLowerCase()),
-    )
-    .sort((a, b) => (b.risk?.score ?? 0) - (a.risk?.score ?? 0));
+        : `${asset.code} ${asset.location_name} ${asset.status}`.toLowerCase().includes(query.toLowerCase()),
+    );
 
-  const totalUnits = state.inventory.reduce((acc, item) => acc + item.total, 0);
-  const availableUnits = state.inventory.reduce((acc, item) => acc + item.available, 0);
-  const utilisation = totalUnits ? 1 - availableUnits / totalUnits : 0;
+  const zones = LOCATIONS.map((location) =>
+    state.inventory.find((item) => item.location_id === location.id && item.category_id === "wheelchair"),
+  ).filter((item): item is InventoryItem => Boolean(item));
 
   return (
     <>
       <PageHeader
-        eyebrow="Live inventory"
-        title="Assets & stock"
-        description="Every unit is reconciled against RFID reads and QR scans. Availability excludes units in use, in maintenance or already in transit."
+        eyebrow="Live wheelchair ledger"
+        title="Inventory"
+        description="Every wheelchair as an individual record: asset ID, zone, lifecycle status and last-seen time. Availability counts only units in the available state."
       />
 
-      <section className="mb-4 grid grid-cols-2 gap-3 lg:grid-cols-4">
-        <Card className="p-4">
-          <p className="text-[10px] font-semibold tracking-widest text-ink-muted uppercase">Tracked units</p>
-          <p className="num mt-1 text-2xl font-semibold text-ink">{totalUnits}</p>
-          <p className="text-[10px] text-ink-muted">{state.inventory.length} inventory cells</p>
-        </Card>
-        <Card className="p-4">
-          <p className="text-[10px] font-semibold tracking-widest text-ink-muted uppercase">Available now</p>
-          <p className="num mt-1 text-2xl font-semibold text-healthy">{availableUnits}</p>
-          <p className="text-[10px] text-ink-muted">{Math.round((availableUnits / Math.max(totalUnits, 1)) * 100)}% of fleet</p>
-        </Card>
-        <Card className="p-4">
-          <p className="text-[10px] font-semibold tracking-widest text-ink-muted uppercase">Utilisation</p>
-          <p className="num mt-1 text-2xl font-semibold text-ink">{Math.round(utilisation * 100)}%</p>
-          <div className="mt-1.5 h-1.5 w-full overflow-hidden rounded-full bg-line">
-            <div className="h-full rounded-full bg-ink" style={{ width: `${utilisation * 100}%` }} />
-          </div>
-        </Card>
-        <Card className="p-4">
-          <p className="text-[10px] font-semibold tracking-widest text-ink-muted uppercase">Cells at risk</p>
-          <p className="num mt-1 text-2xl font-semibold text-critical">
-            {state.risks.filter((r) => r.band !== "healthy").length}
-          </p>
-          <p className="text-[10px] text-ink-muted">
-            {state.risks.filter((r) => r.band === "critical").length} critical ·{" "}
-            {state.risks.filter((r) => r.band === "at_risk").length} at risk
-          </p>
-        </Card>
+      <section className="mb-4 grid grid-cols-1 gap-3 sm:grid-cols-2 xl:grid-cols-4">
+        {zones.map((item) => (
+          <Card key={item.location_id} className="p-4">
+            <p className="text-[10px] font-semibold tracking-widest text-ink-muted uppercase">{item.location_name}</p>
+            <div className="mt-1 flex items-end gap-1.5">
+              <p className="num text-2xl font-semibold text-ink">{item.available}</p>
+              <p className="pb-0.5 text-[10px] text-ink-muted">available</p>
+            </div>
+            <p className="text-[10px] text-ink-muted">
+              {item.in_use} in use · {item.total} total
+            </p>
+            <div className="mt-1.5 flex flex-wrap gap-1">
+              {item.cleaning > 0 ? <Badge tone="warn">{item.cleaning} cleaning</Badge> : null}
+              {item.maintenance > 0 ? <Badge tone="neutral">{item.maintenance} maintenance</Badge> : null}
+            </div>
+          </Card>
+        ))}
       </section>
 
       <Card>
         <CardHeader
-          title="Inventory register"
-          subtitle="Sorted by risk score · click scan to simulate an RFID consumption event"
+          title="Wheelchair registry"
+          subtitle={`${rows.length} of ${wheelchairs.length} units · updated on every read`}
           action={
             <div className="flex flex-wrap items-center gap-2">
               <div className="relative">
@@ -91,19 +91,31 @@ export default function AssetsPage() {
                 <input
                   value={query}
                   onChange={(event) => setQuery(event.target.value)}
-                  placeholder="Filter stock…"
-                  className="h-8 w-44 rounded-lg border border-line bg-white pl-8 pr-2 text-[12px] text-ink outline-none placeholder:text-ink-muted focus:border-brand"
+                  placeholder="Filter units…"
+                  className="h-8 w-40 rounded-lg border border-line bg-white pr-2 pl-8 text-[12px] text-ink outline-none placeholder:text-ink-muted focus:border-brand"
                 />
               </div>
               <select
-                value={location}
-                onChange={(event) => setLocation(event.target.value)}
+                value={zone}
+                onChange={(event) => setZone(event.target.value)}
                 className="h-8 rounded-lg border border-line bg-white px-2 text-[12px] text-ink outline-none focus:border-brand"
               >
                 <option value="all">All zones</option>
-                {LOCATIONS.map((loc) => (
-                  <option key={loc.id} value={loc.id}>
-                    {loc.name}
+                {LOCATIONS.map((location) => (
+                  <option key={location.id} value={location.id}>
+                    {location.name}
+                  </option>
+                ))}
+              </select>
+              <select
+                value={status}
+                onChange={(event) => setStatus(event.target.value as "all" | AssetStatus)}
+                className="h-8 rounded-lg border border-line bg-white px-2 text-[12px] text-ink outline-none focus:border-brand"
+              >
+                <option value="all">All states</option>
+                {STATUSES.map((option) => (
+                  <option key={option} value={option}>
+                    {statusLabel(option)}
                   </option>
                 ))}
               </select>
@@ -112,75 +124,51 @@ export default function AssetsPage() {
         />
         <CardBody className="px-0 pb-0">
           <div className="overflow-x-auto">
-            <table className="w-full min-w-[860px] text-left text-[12px]">
+            <table className="w-full min-w-[720px] text-left text-[12px]">
               <thead>
                 <tr className="border-y border-line bg-canvas/60 text-[10px] tracking-widest text-ink-muted uppercase">
                   <th className="px-5 py-2 font-semibold">Asset</th>
                   <th className="px-3 py-2 font-semibold">Zone</th>
-                  <th className="px-3 py-2 font-semibold">Total</th>
-                  <th className="px-3 py-2 font-semibold">Available</th>
-                  <th className="px-3 py-2 font-semibold">Coverage</th>
-                  <th className="px-3 py-2 font-semibold">Risk</th>
-                  <th className="px-3 py-2 font-semibold">Last read</th>
-                  <th className="px-3 py-2" />
+                  <th className="px-3 py-2 font-semibold">Status</th>
+                  <th className="px-3 py-2 font-semibold">Last seen</th>
                 </tr>
               </thead>
               <tbody>
-                {rows.map(({ item, risk }) => (
-                  <tr key={`${item.location_id}:${item.category_id}`} className="border-b border-line/70 last:border-0 hover:bg-canvas/40">
+                {rows.map((asset) => (
+                  <tr
+                    key={asset.code}
+                    className="border-b border-line/70 last:border-0 hover:bg-canvas/40"
+                  >
                     <td className="px-5 py-2.5">
                       <div className="flex items-center gap-2">
                         <span className="flex size-7 items-center justify-center rounded-md bg-canvas text-ink-soft">
-                          <Boxes className="size-3.5" />
+                          <Accessibility className="size-3.5" />
                         </span>
-                        <div>
-                          <p className="font-medium text-ink">{item.category_name}</p>
-                          <p className="text-[10px] text-ink-muted">
-                            {item.in_use} in use · {item.maintenance} service
-                          </p>
-                        </div>
+                        <span className="num font-medium text-ink">{asset.code}</span>
                       </div>
                     </td>
-                    <td className="px-3 py-2.5 text-ink-soft">{item.location_name}</td>
-                    <td className="num px-3 py-2.5 text-ink">{item.total}</td>
-                    <td className="num px-3 py-2.5 font-semibold text-ink">{item.available}</td>
-                    <td className="w-52 px-3 py-2.5">
-                      <CoverageBar
-                        available={item.available}
-                        demand={risk?.expected_demand ?? item.rolling_6h_mean}
-                        capacity={item.total}
-                        band={risk?.band ?? "healthy"}
-                        compact
-                      />
-                    </td>
+                    <td className="px-3 py-2.5 text-ink-soft">{asset.location_name}</td>
                     <td className="px-3 py-2.5">
-                      <RiskBadge band={risk?.band ?? "healthy"} score={risk?.score} />
+                      <Badge tone={STATUS_TONE[asset.status]}>{statusLabel(asset.status)}</Badge>
                     </td>
-                    <td className="px-3 py-2.5 text-[11px] text-ink-muted">{timeAgo(item.last_scan_at)}</td>
-                    <td className="px-3 py-2.5 text-right">
-                      <Button
-                        size="sm"
-                        variant="ghost"
-                        className={cn("h-7 px-2 text-[10px]")}
-                        onClick={() => void simulateScan(item.category_id, item.location_id)}
-                        title="Simulate RFID checkout (−1 available)"
-                      >
-                        <ScanLine className="size-3.5" /> scan
-                      </Button>
-                    </td>
+                    <td className="px-3 py-2.5 text-[11px] text-ink-muted">{timeAgo(asset.last_seen_at)}</td>
                   </tr>
                 ))}
+                {rows.length === 0 ? (
+                  <tr>
+                    <td colSpan={4} className="px-5 py-10 text-center text-[11px] text-ink-muted">
+                      No wheelchairs match this filter.
+                    </td>
+                  </tr>
+                ) : null}
               </tbody>
             </table>
           </div>
           <div className="flex flex-wrap items-center justify-between gap-2 border-t border-line px-5 py-3 text-[10px] text-ink-muted">
             <span>
-              Showing {rows.length} of {state.inventory.length} cells · {CATEGORIES.length} clinical categories
+              Registry is asset-level: one row per physical wheelchair, counts are derived from it.
             </span>
-            <span className="flex items-center gap-1">
-              <TrendingDown className="size-3 text-healthy" />
-              Demand forecast updates on every read; risk re-scored in the same loop.
-            </span>
+            <span>Available units only count toward availability.</span>
           </div>
         </CardBody>
       </Card>
