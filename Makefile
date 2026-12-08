@@ -21,7 +21,7 @@ train:
 	cd ai && python -m trackwise_ai.train --out ./artifacts
 
 test:
-	cd backend && python -m pytest -q
+	cd backend && .venv/bin/python -m pytest -q
 
 reset:
 	curl -s -X POST http://localhost:8000/api/demo/reset | head -c 400; echo
