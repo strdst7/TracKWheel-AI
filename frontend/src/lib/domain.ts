@@ -32,11 +32,6 @@ export interface CategorySpec {
 
 export const CATEGORIES: CategorySpec[] = [
   { id: "wheelchair", name: "Wheelchairs", unit: "units", usage: 0.5, safety: 1, criticality: 1.35, midpoint: 0.673, steepness: 16.5, handling: 6 },
-  { id: "emergency-cart", name: "Emergency Carts", unit: "carts", usage: 0.05, safety: 1, criticality: 1.9, midpoint: 0.8, steepness: 13, handling: 9 },
-  { id: "n95-mask", name: "N95 Respirators", unit: "boxes", usage: 0.42, safety: 3, criticality: 1.5, midpoint: 0.58, steepness: 11, handling: 2 },
-  { id: "infusion-pump", name: "Infusion Pumps", unit: "pumps", usage: 0.22, safety: 1, criticality: 1.7, midpoint: 0.71, steepness: 14, handling: 7 },
-  { id: "portable-monitor", name: "Portable Monitors", unit: "monitors", usage: 0.18, safety: 1, criticality: 1.8, midpoint: 0.74, steepness: 14.5, handling: 8 },
-  { id: "oxygen-cylinder", name: "Oxygen Cylinders", unit: "cylinders", usage: 0.3, safety: 2, criticality: 2, midpoint: 0.66, steepness: 15, handling: 4 },
 ];
 
 export const CATEGORY: Record<string, CategorySpec> = Object.fromEntries(
@@ -71,26 +66,6 @@ const SEED_STOCK: Array<[string, string, number, number, number]> = [
   ["ward-b", "wheelchair", 12, 8, 10],
   ["ward-c", "wheelchair", 20, 18, 9],
   ["ed", "wheelchair", 12, 6, 7],
-  ["ward-a", "emergency-cart", 4, 3, 1],
-  ["ward-b", "emergency-cart", 3, 3, 1],
-  ["ward-c", "emergency-cart", 4, 4, 1],
-  ["ed", "emergency-cart", 6, 3, 3],
-  ["ward-a", "n95-mask", 140, 96, 52],
-  ["ward-b", "n95-mask", 120, 61, 58],
-  ["ward-c", "n95-mask", 160, 142, 44],
-  ["ed", "n95-mask", 180, 74, 88],
-  ["ward-a", "infusion-pump", 18, 11, 6],
-  ["ward-b", "infusion-pump", 20, 11, 12],
-  ["ward-c", "infusion-pump", 16, 13, 5],
-  ["ed", "infusion-pump", 14, 8, 9],
-  ["ward-a", "portable-monitor", 10, 7, 3],
-  ["ward-b", "portable-monitor", 9, 6, 6],
-  ["ward-c", "portable-monitor", 11, 10, 2],
-  ["ed", "portable-monitor", 12, 7, 7],
-  ["ward-a", "oxygen-cylinder", 30, 22, 8],
-  ["ward-b", "oxygen-cylinder", 28, 19, 11],
-  ["ward-c", "oxygen-cylinder", 34, 31, 6],
-  ["ed", "oxygen-cylinder", 40, 20, 21],
 ];
 
 export const TECHNICIANS = [
@@ -316,6 +291,7 @@ export function seedDemoState(): DashboardState {
       available,
       in_use: Math.max(0, busy - (busy > 2 ? 1 : 0)),
       maintenance: busy > 2 ? 1 : 0,
+      cleaning: 0,
       in_transit: 0,
       baseline_demand: baseline,
       last_2h_consumption: baseline,
@@ -328,11 +304,11 @@ export function seedDemoState(): DashboardState {
   const tasks: Task[] = [
     {
       id: "tsk-seed-002",
-      title: "Retrieve 2 portable monitors from Ward C for Ward B bed 7",
-      description: "Telemetry requested for a post-operative patient.",
+      title: "Retrieve 2 wheelchairs from Ward C for Ward B bed 7",
+      description: "Transfer requested for a post-operative patient.",
       status: "completed",
       priority: "P2",
-      category_id: "portable-monitor",
+      category_id: "wheelchair",
       quantity: 2,
       from_location_id: "ward-c",
       from_location_name: "Ward C",
@@ -350,11 +326,11 @@ export function seedDemoState(): DashboardState {
     },
     {
       id: "tsk-seed-001",
-      title: "Transfer 6 N95 respirators from Ward A to Emergency Department",
+      title: "Transfer 6 wheelchairs from Ward A to Emergency Department",
       description: "Morning restock before the 14:00 shift handover.",
       status: "completed",
       priority: "P2",
-      category_id: "n95-mask",
+      category_id: "wheelchair",
       quantity: 6,
       from_location_id: "ward-a",
       from_location_name: "Ward A",
@@ -374,9 +350,9 @@ export function seedDemoState(): DashboardState {
 
   const events: OpsEvent[] = [
     ["rfid", "RFID gate W2 read 6 wheelchairs returning to Ward C store", "ward-c", "GATE-WC-02", 3],
-    ["qr", "QR scan: infusion pump INF-WB-004 checked out to bed 12", "ward-b", "INF-WB-004", 7],
-    ["rfid", "RFID gate ED-01 identified 3 oxygen cylinders leaving for Ward A", "ed", "GATE-ED-01", 12],
-    ["task", "Task completed: restock N95 respirators to ED sub-store", "ed", null, 18],
+    ["qr", "QR scan: wheelchair WCH-WB-004 checked out to bed 12", "ward-b", "WCH-WB-004", 7],
+    ["rfid", "RFID gate ED-01 identified 3 wheelchairs leaving for Ward A", "ed", "GATE-ED-01", 12],
+    ["task", "Task completed: restock wheelchairs to ED sub-store", "ed", null, 18],
     ["rfid", "RFID inventory sweep reconciled 41 assets across Ward A", "ward-a", "SWEEP-WA", 26],
     ["qr", "QR scan: wheelchair WCH-ED-002 returned to Emergency Department", "ed", "WCH-ED-002", 34],
   ].map(([kind, message, location, asset, minutes]) => ({

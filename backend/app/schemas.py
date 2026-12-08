@@ -9,6 +9,7 @@ from pydantic import BaseModel, ConfigDict, Field
 
 TaskStatus = Literal["created", "assigned", "accepted", "completed", "cancelled"]
 RiskBand = Literal["healthy", "at_risk", "critical"]
+AssetStatus = Literal["available", "in_use", "in_transit", "cleaning", "maintenance"]
 
 
 def utcnow() -> datetime:
@@ -27,6 +28,7 @@ class InventoryItem(BaseModel):
     available: int
     in_use: int = 0
     maintenance: int = 0
+    cleaning: int = 0
     in_transit: int = 0
     baseline_demand: int = 0
     last_2h_consumption: int = 0
@@ -143,8 +145,14 @@ class Asset(BaseModel):
     category_id: str
     location_id: str
     location_name: str
-    status: Literal["available", "in_use", "maintenance", "in_transit"]
+    status: AssetStatus
     last_seen_at: datetime = Field(default_factory=utcnow)
+
+
+class AssetAdjust(BaseModel):
+    asset_code: str
+    status: AssetStatus
+    location_id: str | None = None
 
 
 class NetworkTelemetry(BaseModel):

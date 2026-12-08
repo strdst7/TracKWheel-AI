@@ -1,5 +1,6 @@
 export type RiskBand = "healthy" | "at_risk" | "critical";
 export type TaskStatus = "created" | "assigned" | "accepted" | "completed" | "cancelled";
+export type AssetStatus = "available" | "in_use" | "in_transit" | "cleaning" | "maintenance";
 
 export interface InventoryItem {
   location_id: string;
@@ -11,6 +12,7 @@ export interface InventoryItem {
   available: number;
   in_use: number;
   maintenance: number;
+  cleaning: number;
   in_transit: number;
   baseline_demand: number;
   last_2h_consumption: number;
@@ -109,8 +111,14 @@ export interface Asset {
   category_id: string;
   location_id: string;
   location_name: string;
-  status: "available" | "in_use" | "maintenance" | "in_transit";
+  status: AssetStatus;
   last_seen_at: string;
+}
+
+export interface AssetAdjust {
+  asset_code: string;
+  status: AssetStatus;
+  location_id?: string | null;
 }
 
 export interface NetworkTelemetry {
