@@ -808,7 +808,11 @@ class OpsEngine:
         item = inventory.get(f"{request.location_id}:{request.category_id}")
         if item is None:
             raise ValueError("unknown inventory cell")
-        occupancy = request.occupancy_ratio or self._occupancy(request.location_id)
+        occupancy = (
+            request.occupancy_ratio
+            if request.occupancy_ratio is not None
+            else self._occupancy(request.location_id)
+        )
         arrivals = (
             request.arrivals_2h
             if request.arrivals_2h is not None

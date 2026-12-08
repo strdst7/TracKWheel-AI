@@ -191,6 +191,14 @@ def test_task_rejects_non_positive_quantity(client):
     assert client.post("/api/tasks", json={"sla_minutes": 0}).status_code == 422
 
 
+def test_predict_respects_explicit_zero_occupancy(client):
+    payload = {"category_id": "wheelchair", "location_id": "ward-c"}
+    baseline = client.post("/api/predict", json=payload).json()
+    empty = client.post("/api/predict", json={**payload, "occupancy_ratio": 0.0}).json()
+    # 0.0 is a real value (empty ward), not "missing": it must change the forecast.
+    assert empty["forecast"]["routine_demand"] != baseline["forecast"]["routine_demand"]
+
+
 def test_adjust_unknown_asset_is_404(client):
     response = client.post("/api/assets/adjust", json={"asset_code": "WC-999", "status": "cleaning"})
     assert response.status_code == 404
