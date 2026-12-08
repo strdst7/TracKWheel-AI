@@ -26,6 +26,7 @@ CREATE TABLE IF NOT EXISTS inventory (
     available              INTEGER     NOT NULL DEFAULT 0,
     in_use                 INTEGER     NOT NULL DEFAULT 0,
     maintenance            INTEGER     NOT NULL DEFAULT 0,
+    cleaning               INTEGER     NOT NULL DEFAULT 0,
     in_transit             INTEGER     NOT NULL DEFAULT 0,
     baseline_demand        INTEGER     NOT NULL DEFAULT 0,
     last_2h_consumption    INTEGER     NOT NULL DEFAULT 0,

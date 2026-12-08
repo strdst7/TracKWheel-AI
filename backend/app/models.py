@@ -41,6 +41,7 @@ class InventoryRow(Base):
     available: Mapped[int] = mapped_column(Integer, default=0)
     in_use: Mapped[int] = mapped_column(Integer, default=0)
     maintenance: Mapped[int] = mapped_column(Integer, default=0)
+    cleaning: Mapped[int] = mapped_column(Integer, default=0)
     in_transit: Mapped[int] = mapped_column(Integer, default=0)
     baseline_demand: Mapped[int] = mapped_column(Integer, default=0)
     last_2h_consumption: Mapped[int] = mapped_column(Integer, default=0)
