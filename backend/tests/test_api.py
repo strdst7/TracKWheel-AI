@@ -199,6 +199,26 @@ def test_predict_respects_explicit_zero_occupancy(client):
     assert empty["forecast"]["routine_demand"] != baseline["forecast"]["routine_demand"]
 
 
+def test_cancelled_task_reopens_its_recommendation(client):
+    client.post("/api/demo/surge", json={"location_id": "ward-b", "arrivals_2h": 30})
+    rec = next(
+        r for r in client.get("/api/recommendations").json() if r["target_location_id"] == "ward-b"
+    )
+    task = client.post("/api/tasks", json={"recommendation_id": rec["id"]}).json()
+    assert client.patch(f"/api/tasks/{task['id']}", json={"status": "cancelled"}).status_code == 200
+    open_ids = {r["id"] for r in client.get("/api/recommendations").json()}
+    assert rec["id"] in open_ids
+
+
+def test_dispatching_an_accepted_recommendation_is_rejected(client):
+    client.post("/api/demo/surge", json={"location_id": "ward-b", "arrivals_2h": 30})
+    rec = next(
+        r for r in client.get("/api/recommendations").json() if r["target_location_id"] == "ward-b"
+    )
+    assert client.post("/api/tasks", json={"recommendation_id": rec["id"]}).status_code == 201
+    assert client.post("/api/tasks", json={"recommendation_id": rec["id"]}).status_code == 400
+
+
 def test_adjust_unknown_asset_is_404(client):
     response = client.post("/api/assets/adjust", json={"asset_code": "WC-999", "status": "cleaning"})
     assert response.status_code == 404

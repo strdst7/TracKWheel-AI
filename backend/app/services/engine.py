@@ -606,6 +606,10 @@ class OpsEngine:
             rec = self._find_recommendation(payload.recommendation_id) if payload.recommendation_id else None
             if payload.recommendation_id and rec is None:
                 raise ValueError("recommendation not found")
+            if rec is not None and rec.status != "open":
+                # A completed/dismissed plan must not be re-dispatched (its stock
+                # may already have moved); only an open plan can become a task.
+                raise ValueError(f"recommendation {rec.id} is {rec.status}")
 
             assignee = payload.assigned_to or seeder.TECHNICIANS[len(self.store.snapshot().tasks) % len(seeder.TECHNICIANS)]
             quantity = payload.quantity if payload.quantity is not None else (rec.quantity if rec else 1)
@@ -695,6 +699,14 @@ class OpsEngine:
                     else:
                         task.completed_at = _now()
                 task.status = target
+                if target == "cancelled" and task.recommendation_id:
+                    rec = self._find_recommendation(task.recommendation_id)
+                    if rec is not None and rec.status == "accepted":
+                        # The plan is no longer being executed: return it to the
+                        # pool so the next refresh can re-plan or dismiss it.
+                        rec.status = "open"
+                        rec.task_id = None
+                        self.store.save_recommendations([rec])
 
             self.store.save_task(task)
 
