@@ -358,3 +358,79 @@ def test_recommendation_contract_matches_the_sql_row():
     recommendations_ddl = schema.split("CREATE TABLE IF NOT EXISTS tasks")[0]
     for name in Recommendation.model_fields:
         assert name in recommendations_ddl, f"{name} missing from database/schema.sql"
+
+
+def test_recommendation_carries_both_projections(client):
+    client.post("/api/demo/surge", json={"location_id": "ward-b", "arrivals_2h": 30})
+    rec = next(
+        r for r in client.get("/api/recommendations").json() if r["target_location_id"] == "ward-b"
+    )
+
+    assert rec["title"].startswith("Transfer 4 wheelchair")
+    assert rec["quantity"] == 4
+    assert rec["donor_location_id"] == "ward-c"
+    assert 0 < rec["confidence"] <= 1
+    assert rec["rationale"]
+
+    # Both projections are served, not computed in the client.
+    assert rec["risk_after"] < rec["risk_before"]
+    # Giving units away can only raise donor risk; the guarantee is that it
+    # stays under the plan-opening gate (45) rather than becoming the next alert.
+    assert rec["donor_risk_after"] >= rec["donor_risk_before"]
+    assert rec["donor_risk_after"] <= 45
+    assert rec["donor_available_after"] == rec["donor_available_before"] - rec["quantity"]
+    assert rec["donor_available_after"] >= rec["donor_expected_demand"] + 1
+
+
+def test_ward_b_smoke_path_runs_from_reset(client):
+    baseline = client.post("/api/demo/reset").json()
+    assert not [r for r in baseline["recommendations"] if r["target_location_id"] == "ward-b"]
+
+    state = client.post(
+        "/api/demo/surge", json={"location_id": "ward-b", "arrivals_2h": 30}
+    ).json()
+    cell = next(c for c in state["risks"] if c["location_id"] == "ward-b")
+    rec = next(r for r in state["recommendations"] if r["target_location_id"] == "ward-b")
+    assert rec["risk_before"] == pytest.approx(cell["score"], abs=0.1)
+    assert rec["quantity"] == 4
+    assert rec["risk_after"] == pytest.approx(11, abs=1)
+
+    # A different surge re-scores the same path: the numbers are generated, not
+    # fixed. 40 (not a smaller value) keeps Ward B above the plan-opening gate,
+    # so there is still a plan to compare against.
+    bigger = client.post(
+        "/api/demo/surge", json={"location_id": "ward-b", "arrivals_2h": 40}
+    ).json()
+    rec_bigger = next(r for r in bigger["recommendations"] if r["target_location_id"] == "ward-b")
+    assert (rec_bigger["risk_before"], rec_bigger["quantity"]) != (
+        rec["risk_before"],
+        rec["quantity"],
+    )
+
+
+def test_surge_is_idempotent_for_the_plan(client):
+    first = client.post(
+        "/api/demo/surge", json={"location_id": "ward-b", "arrivals_2h": 30}
+    ).json()
+    second = client.post(
+        "/api/demo/surge", json={"location_id": "ward-b", "arrivals_2h": 30}
+    ).json()
+    rec_first = next(r for r in first["recommendations"] if r["target_location_id"] == "ward-b")
+    rec_second = next(r for r in second["recommendations"] if r["target_location_id"] == "ward-b")
+
+    assert rec_second["id"] == rec_first["id"]
+    assert rec_second["quantity"] == rec_first["quantity"]
+    assert rec_second["risk_before"] == rec_first["risk_before"]
+    assert rec_second["donor_risk_after"] == rec_first["donor_risk_after"]
+
+
+def test_no_plan_when_every_donor_is_under_surge(client):
+    for zone in ("ward-a", "ward-c", "ed"):
+        client.post("/api/demo/surge", json={"location_id": zone, "arrivals_2h": 60})
+    state = client.post(
+        "/api/demo/surge", json={"location_id": "ward-b", "arrivals_2h": 30}
+    ).json()
+    assert not [r for r in state["recommendations"] if r["target_location_id"] == "ward-b"]
+
+    restored = client.post("/api/demo/surge/clear?location_id=ward-c").json()
+    assert [r for r in restored["recommendations"] if r["target_location_id"] == "ward-b"]
