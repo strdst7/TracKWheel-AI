@@ -144,45 +144,68 @@ def recommend_transfer(
     if risk_before.band == "healthy" or risk_before.score < 45:
         return None
 
-    eligible = sorted(
-        (d for d in donors if d.location_id != target_location_id and d.surplus > 0),
-        key=lambda d: d.surplus,
-        reverse=True,
-    )
-    if not eligible:
-        return None
-
-    donor = eligible[0]
-    max_transfer = min(donor.surplus, risk_before.shortage + category.safety_units)
-    if max_transfer <= 0:
-        return None
-
-    best_qty = 0
-    best_risk = risk_before.score
-    for qty in range(1, max_transfer + 1):
-        candidate = RiskEngine.score(
-            category,
-            available + qty,
-            expected_demand,
-            occupancy_ratio=occupancy_ratio,
-            velocity_ratio=velocity_ratio,
-            freshness_minutes=freshness_minutes,
+    candidates: list[
+        tuple[float, float, int, Donor, RiskBreakdown, RiskBreakdown, int]
+    ] = []
+    for donor in donors:
+        if donor.location_id == target_location_id or donor.surplus <= 0:
+            continue
+        donor_before = _donor_risk(category, donor, donor.available)
+        safe_qty = donor.surplus
+        while (
+            safe_qty > 0
+            and _donor_risk(category, donor, donor.available - safe_qty).score
+            >= MAX_DONOR_RISK_AFTER
+        ):
+            safe_qty -= 1
+        if safe_qty <= 0:
+            continue
+        max_transfer = min(safe_qty, risk_before.shortage + category.safety_units)
+        if max_transfer <= 0:
+            continue
+        best_qty = 0
+        best_risk = risk_before.score
+        for qty in range(1, max_transfer + 1):
+            candidate = RiskEngine.score(
+                category,
+                available + qty,
+                expected_demand,
+                occupancy_ratio=occupancy_ratio,
+                velocity_ratio=velocity_ratio,
+                freshness_minutes=freshness_minutes,
+            )
+            best_qty, best_risk = qty, candidate.score
+            if candidate.score <= TARGET_RESIDUAL_RISK:
+                break
+        donor_after = _donor_risk(category, donor, donor.available - best_qty)
+        candidates.append(
+            (
+                best_risk,
+                donor_after.score,
+                -donor.surplus,
+                donor,
+                donor_before,
+                donor_after,
+                best_qty,
+            )
         )
-        best_qty, best_risk = qty, candidate.score
-        if candidate.score <= TARGET_RESIDUAL_RISK:
-            break
 
-    risk_after = best_risk
+    if not candidates:
+        return None
+
+    # Best shortage relief wins; the safer donor breaks ties, then the bigger surplus.
+    risk_after, _, _, donor, donor_before, donor_after, best_qty = min(
+        candidates, key=lambda c: (c[0], c[1], c[2])
+    )
     coverage_after = (available + best_qty) / max(expected_demand, 1)
-    donor_before = _donor_risk(category, donor, donor.available)
-    donor_after = _donor_risk(category, donor, donor.available - best_qty)
 
     rationale = [
         f"Coverage {risk_before.coverage:.0%} -> {coverage_after:.0%} "
         f"({available} -> {available + best_qty} of {expected_demand} forecast)",
         f"Risk {risk_before.score:.0f}% -> {risk_after:.0f}% using the same calibrated model",
-        f"Donor surplus {donor.surplus} {category.unit} after keeping "
-        f"{donor.expected_demand} for demand + {donor.safety_units} safety",
+        f"Donor {donor.location_name} stays safe: {donor_before.score:.0f}% -> "
+        f"{donor_after.score:.0f}% risk "
+        f"({donor.available} -> {donor.available - best_qty} available)",
     ]
     if occupancy_ratio >= 0.88:
         rationale.append(f"Occupancy {occupancy_ratio:.0%} — surge conditions persist for ~2h")
@@ -192,7 +215,12 @@ def recommend_transfer(
         0.62
         + 0.18 * min(1.0, donor.surplus / max(best_qty, 1))
         + 0.07 * min(1.0, (risk_before.score - risk_after) / 50.0)
-        + (0.05 if freshness_minutes < 12 else 0.0),
+        + (0.05 if freshness_minutes < 12 else 0.0)
+        + 0.05
+        * min(
+            1.0,
+            max(0.0, (MAX_DONOR_RISK_AFTER - donor_after.score) / MAX_DONOR_RISK_AFTER),
+        ),
     )
 
     title = (
