@@ -216,7 +216,13 @@ class OpsEngine:
         cells.sort(key=lambda c: c.score, reverse=True)
         return cells, demand, forecasts
 
-    def _plan(self, cells: list[RiskCell], demand: dict[str, int], inventory: list[InventoryItem]):
+    def _plan(
+        self,
+        cells: list[RiskCell],
+        demand: dict[str, int],
+        inventory: list[InventoryItem],
+        forecasts: dict[str, object],
+    ):
         by_key = {item.key: item for item in inventory}
         existing = {rec.id: rec for rec in self.store.snapshot().recommendations}
         plans: dict[str, Recommendation] = {}
@@ -238,6 +244,15 @@ class OpsEngine:
                         available=item.available,
                         expected_demand=demand.get(donor_key, item.baseline_demand),
                         safety_units=cat.safety_units,
+                        occupancy_ratio=self._occupancy(item.location_id),
+                        velocity_ratio=(
+                            forecasts[donor_key].velocity_ratio
+                            if donor_key in forecasts
+                            else 1.0
+                        ),
+                        freshness_minutes=max(
+                            0.0, (now - by_key[donor_key].last_scan_at).total_seconds() / 60.0
+                        ),
                     )
                 )
             plan = recommend_transfer(
@@ -428,9 +443,9 @@ class OpsEngine:
     def refresh(self, reason: str = "risk_recalc") -> DashboardState:
         with self._lock:
             inventory = self.store.snapshot().inventory
-            cells, demand, _ = self._compute(inventory)
+            cells, demand, forecasts = self._compute(inventory)
             self.store.save_risks(cells)
-            plans = self._plan(cells, demand, inventory)
+            plans = self._plan(cells, demand, inventory, forecasts)
             self.store.save_recommendations(plans)
             state = self.state()
             self._last_state = state
@@ -848,6 +863,7 @@ class OpsEngine:
 
     # ------------------------------------------------------------------- predict
     def predict(self, request: PredictRequest) -> PredictResponse:
+        now = _now()
         cat = CATEGORY_BY_ID.get(request.category_id)
         if cat is None:
             raise ValueError("unknown category")
@@ -873,19 +889,27 @@ class OpsEngine:
             observed_consumption_2h=(hist.last_2h if has_history else None),
             baseline_demand_2h=item.baseline_demand,
         )
-        donors = [
-            Donor(
-                location_id=other.location_id,
-                location_name=other.location_name,
-                available=other.available,
-                # Same per-donor demand calculation the planner uses, so predict
-                # and the dashboard cannot disagree about a donor's surplus.
-                expected_demand=self._demand_for(other, history)[0],
-                safety_units=cat.safety_units,
+        donors: list[Donor] = []
+        for other in inventory.values():
+            if other.category_id != cat.id or other.location_id == item.location_id:
+                continue
+            # Same per-donor demand calculation the planner uses, so predict
+            # and the dashboard cannot disagree about a donor's surplus.
+            other_expected, other_forecast, other_occupancy = self._demand_for(other, history)
+            donors.append(
+                Donor(
+                    location_id=other.location_id,
+                    location_name=other.location_name,
+                    available=other.available,
+                    expected_demand=other_expected,
+                    safety_units=cat.safety_units,
+                    occupancy_ratio=other_occupancy,
+                    velocity_ratio=other_forecast.velocity_ratio,
+                    freshness_minutes=max(
+                        0.0, (now - other.last_scan_at).total_seconds() / 60.0
+                    ),
+                )
             )
-            for other in inventory.values()
-            if other.category_id == cat.id and other.location_id != item.location_id
-        ]
         plan = recommend_transfer(
             category=cat,
             target_location_id=item.location_id,
