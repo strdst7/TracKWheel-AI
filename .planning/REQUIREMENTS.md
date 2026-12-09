@@ -25,10 +25,10 @@ Patient surge → Demand spike → AI risk analysis → Recommendation
 
 ### Intelligence
 
-- [ ] **AI-01**: Demand forecast predicts expected wheelchair demand
-- [ ] **AI-02**: Risk score generates shortage risk on a 0–100 range
-- [ ] **AI-03**: Confidence score is generated alongside the forecast and risk
-- [ ] **AI-04**: Historical demand analysis feeds the forecast and the plain-language risk explanation
+- [x] **AI-01**: Demand forecast predicts expected wheelchair demand
+- [x] **AI-02**: Risk score generates shortage risk on a 0–100 range
+- [x] **AI-03**: Confidence score is generated alongside the forecast and risk
+- [x] **AI-04**: Historical demand analysis feeds the forecast and the plain-language risk explanation
 
 ### Recommendations
 
@@ -167,10 +167,10 @@ Which phases cover which requirements. Full mapping in [`docs/requirements-trace
 | INV-04 | Phase 1 | Complete |
 | UX-01 | Phase 1 | Complete |
 | UX-02 | Phase 1 | Complete |
-| AI-01 | Phase 2 | Pending |
-| AI-02 | Phase 2 | Pending |
-| AI-03 | Phase 2 | Pending |
-| AI-04 | Phase 2 | Pending |
+| AI-01 | Phase 2 | Complete |
+| AI-02 | Phase 2 | Complete |
+| AI-03 | Phase 2 | Complete |
+| AI-04 | Phase 2 | Complete |
 | REC-01 | Phase 3 | Pending |
 | REC-02 | Phase 3 | Pending |
 | REC-03 | Phase 3 | Pending |

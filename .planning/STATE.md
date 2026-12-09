@@ -3,15 +3,15 @@ gsd_state_version: 1.0
 milestone: v1.0
 milestone_name: milestone
 status: executing
-stopped_at: Completed 01-04-PLAN.md
-last_updated: "2026-12-09T07:37:27.668Z"
-last_activity: 2026-12-09 -- Phase 2 planning complete
+stopped_at: Completed 02-01-PLAN.md
+last_updated: "2026-12-09T08:23:30.922Z"
+last_activity: 2026-12-09
 progress:
   total_phases: 8
   completed_phases: 1
   total_plans: 7
-  completed_plans: 4
-  percent: 57
+  completed_plans: 5
+  percent: 71
 ---
 
 # Project State
@@ -21,16 +21,16 @@ progress:
 See: .planning/PROJECT.md (updated 2026-12-08)
 
 **Core value:** Predict shortages before they happen and coordinate the action that prevents them, so no patient waits while staff search for equipment the hospital already owns.
-**Current focus:** Phase 01 — Scope Lock & Live Wheelchair Visibility
+**Current focus:** Phase 2 — AI Prediction Engine
 
 ## Current Position
 
-Phase: 2
-Plan: Not started
+Phase: 2 (AI Prediction Engine) — EXECUTING
+Plan: 2 of 3
 Status: Ready to execute
-Last activity: 2026-12-09 -- Phase 2 planning complete
+Last activity: 2026-12-09
 
-Progress: [██████████] 100%
+Progress: [███████░░░] 71%
 
 ## Performance Metrics
 
@@ -57,6 +57,7 @@ Progress: [██████████] 100%
 | Phase 01 P02 | 3min | 3 tasks | 10 files |
 | Phase 01 P03 | 12min | 3 tasks | 6 files |
 | Phase 01 P04 | 8min | 3 tasks | 4 files |
+| Phase 02 P01 | 5min | 3 tasks | 5 files |
 
 ## Accumulated Context
 
@@ -79,6 +80,10 @@ Recent decisions affecting current work:
 - [Phase 01]: Placeholder views are intentional empty states naming the phase that fills them; no dead buttons or invented numbers
 - [Phase 01]: The registry keeps client-side filters over one api.assets() fetch and re-fetches on state.generated_at so WebSocket pushes stay live
 - [Phase 01]: The consistency test asserts the invariant after each operation instead of pinning each operation's exact counts, so operations may change but reconciliation may not
+- [Phase 02]: History counts only rfid/qr consume scans inside the 6h window; zones without events keep the catalogue baseline — Returns, transfers and system events describe movement, not consumption
+- [Phase 02]: rolling_6h is the 6h total divided by 3 (mean per 2h bucket) so it shares the last_2h scale
+- [Phase 02]: The risk explanation is assembled from the curve's own intermediates so it cannot drift from the score it explains
+- [Phase 02]: Arrivals are bounded 0..500 and occupancy 0..1.2 at the Pydantic boundary — Invalid caller input returns 422 before the model runs (T-02-01)
 
 ### Pending Todos
 
@@ -104,6 +109,6 @@ None yet.
 
 ## Session Continuity
 
-Last session: 2026-12-08T02:04:43.415Z
-Stopped at: Completed 01-04-PLAN.md
+Last session: 2026-12-09T08:23:30.698Z
+Stopped at: Completed 02-01-PLAN.md
 Resume file: None
