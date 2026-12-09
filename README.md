@@ -1,294 +1,450 @@
-<!-- generated-by: gsd-doc-writer -->
-# TrackWise AI
+<div align="center">
 
-**Predict shortages before they happen. Coordinate the action that prevents them.**
+# 🚑 TracKWheel AI
 
-TrackWise AI is an AI-powered hospital resource shortage prevention platform. It tracks equipment in real time over Ultra5G, forecasts demand, scores calibrated risk, recommends the exact redistribution of equipment, and coordinates the workforce task that carries it out. v1 focuses on wheelchairs across four zones (Ward A, Ward B, Ward C and the Emergency Department) with a live digital twin and a pitch-ready demo.
+### Predict wheelchair shortages before they happen.
 
-> Built for **AI NXT 2026** — one specific problem, meaningful AI, purposeful 5G, and a working prototype.
+AI-powered hospital resource shortage prevention using Ultra5G-connected real-time tracking, predictive risk analysis, and workforce coordination.
 
----
+<p align="center">
+  <img src="https://img.shields.io/badge/AINXT-2026-blue" alt="AINXT 2026" />
+  <img src="https://img.shields.io/badge/Challenge-Real--Time%20Goods%20%26%20Inventory%20Tracking-success" alt="Challenge" />
+  <img src="https://img.shields.io/badge/AI-Meaningful%20AI-orange" alt="Meaningful AI" />
+  <img src="https://img.shields.io/badge/U%20Mobile-Ultra5G-red" alt="Ultra5G" />
+  <img src="https://img.shields.io/badge/Tencent-Cloud-00A4FF" alt="Tencent Cloud" />
+</p>
 
-## The problem
+### Track → Predict → Recommend → Act
 
-Emergency departments usually discover equipment shortages only **after** patient demand has already increased. When stock runs low, staff spend the first critical minutes searching corridors, calling other departments and verifying storage rooms.
+Built for AI NXT 2026
 
-The problem is not that hospitals lack resources. **The problem is discovering shortages too late.** TrackWise AI closes that gap by turning real-time asset events into a forecast, a calibrated risk score and a specific workforce action.
-
----
-
-## The demo in one screen
-
-| Step | What happens | What the room sees |
-| --- | --- | --- |
-| 1 | Baseline | Ward B has 8 wheelchairs, low risk, all zones healthy |
-| 2 | Patient surge | 30 arrivals expected in 2 hours |
-| 3 | Live inventory | RFID / QR / IoT events update stock over the 5G slice |
-| 4 | AI detects the pattern | Expected demand 15, available 8, risk 91% |
-| 5 | AI recommends | Move 4 wheelchairs from Ward C to Ward B with confidence |
-| 6 | Workflow | Task created → assigned → accepted → completed |
-| 7 | Outcome | Ward B has 12 wheelchairs, risk back to 11% — shortage prevented |
-
-Colour rules across the UI: **green = healthy (< 35)**, **orange = at risk (35–70)**, **red = critical (≥ 70)**.
+</div>
 
 ---
 
-## How the AI works
+<p align="center">
+ 
 
-The AI is a decision engine, not a chatbot. On every ingest it answers four questions: what is likely to run out, when, how risky it is, and what to do about it.
+<p align="center">
+ 
+  <img width="1344" height="756" alt="image" src="https://github.com/user-attachments/assets/488f5a83-1772-4288-a43b-bf979a7c4e5e" />
 
-```
-Stage 1  Routine demand    gradient-boosted regression
-                          (hour, weekday, occupancy, category, criticality,
-                           last 2h consumption, rolling 6h mean)
-Stage 2  Event demand     arrivals × clinical conversion rate
-Stage 3  Risk             category-calibrated logistic coverage curve
-Stage 4  Recommendation   smallest transfer under a 15% residual-risk target
-```
-
-- The demand model is trained on a synthetic 90-day cohort (no patient data) and loads from `ai/artifacts/demand_model.joblib`. If the artifact is missing, the forecaster degrades to a transparent heuristic instead of failing.
-- The risk curve is calibrated per category: for wheelchairs, 8 available against 15 expected scores 91; 12 against 15 scores 11.
-- Documented performance from [`docs/AI.md`](docs/AI.md): demand model R² **0.771**, MAE **0.61 units / 2h**, risk curve AUC **0.935**, Brier score **0.091**.
+  <em>
+  Live Digital Twin visualising wheelchair availability, risk scores, AI recommendations and workforce actions.
+  </em>
+</p>
 
 ---
 
-## Purposeful 5G
+# The Problem
 
-The network layer is part of the loop, not a slide subtitle:
+Imagine it's 2:17 AM in a hospital emergency department.
 
-```
-RFID / QR / IoT event → 5G slice → platform update → AI recalculation → user action
-```
+A patient urgently needs a wheelchair.
 
-The simulated radio profiles drive latency, jitter, packet loss and reliability on every ingest, so judges can switch profiles live and watch the scan-to-insight chain change:
+The hospital owns enough wheelchairs, yet staff still spend valuable minutes checking storage rooms, calling departments, and searching corridors to find one.
 
-| Profile | Base RTT | Jitter | Packet loss | Reliability |
-| --- | --- | --- | --- | --- |
-| 5G SA (`5g`) | 11 ms | 2.4 ms | 0.04% | 99.93% |
-| LTE (`4g`) | 47 ms | 14 ms | 1.1% | 98.12% |
-| Wi-Fi 6 (`wifi`) | 26 ms | 19 ms | 2.8% | 97.20% |
+The problem isn't a lack of wheelchairs.
 
-Read more: [`docs/5G.md`](docs/5G.md).
+The problem is discovering shortages and resource imbalances too late.
 
----
+Current systems show what is available now.
 
-## The control room
+They do not answer:
 
-| Page | Route | Purpose |
-| --- | --- | --- |
-| Dashboard | `/` | Facility health, highest risk, recommendations, open tasks, 5G edge loop, live event feed |
-| Inventory | `/assets` | Every inventory cell and asset, availability, risk band, one-click RFID scan simulation |
-| Recommendations | `/recommendations` | AI plan, confidence, expected outcome, rationale, model card and calibration curve |
-| Workforce | `/tasks` | Task board: created → assigned → accepted → completed, with SLA and owner |
-| Digital twin | `/digital-twin` | Ward A, Ward B, Ward C and ED coloured by risk with live zone telemetry |
+- Which ward is about to run out?
+- How serious is the risk?
+- What action should be taken?
+- Who should act?
 
 ---
 
-## Architecture
+# Our Focus
 
-- **AI package** (`ai/trackwise_ai/`) — pure Python domain logic: facility catalogue, forecaster, risk engine, planner and training. No web or database dependencies.
-- **Backend** (`backend/app/`) — FastAPI REST + WebSocket API around a single ops engine. Every mutation follows one loop: ingest → recompute demand and risk → re-plan → persist → broadcast the full dashboard state.
-- **Persistence** (`backend/app/store/`) — an abstract store port with two interchangeable adapters: PostgreSQL (SQLAlchemy) and an in-memory store used for offline demos and as a fallback.
-- **Frontend** (`frontend/src/`) — Next.js App Router control room backed by a Zustand store. If the API is unreachable, it falls back to an identical client-side engine so the story still runs offline.
+Instead of trying to solve every inventory problem in a hospital, TracKWheel AI focuses on one specific operational challenge:
 
-More: [`docs/ARCHITECTURE.md`](docs/ARCHITECTURE.md).
+## Preventing wheelchair shortages before they disrupt hospital operations.
 
----
+This focused scope allows us to demonstrate a complete AI + Ultra5G workflow that is practical, measurable and easy to validate.
 
-## Installation
+Future versions can support:
 
-### Prerequisites
-
-- Python **3.10+** (the backend container uses Python 3.13)
-- Node.js **20+** (the frontend container uses Node 22)
-- Docker and Docker Compose (optional, for the full-stack path)
-
-### Install
-
-```bash
-git clone <repository-url> trackwise-ai
-cd trackwise-ai
-
-# Backend virtualenv with runtime + test requirements (uses uv)
-make setup
-
-# Frontend dependencies
-cd frontend && npm install && cd ..
-```
-
-If `uv` is not installed, create the environment manually:
-
-```bash
-python3 -m venv backend/.venv
-backend/.venv/bin/pip install -r backend/requirements.txt -r backend/requirements-dev.txt
-```
+- Emergency carts
+- PPE
+- Portable medical equipment
 
 ---
 
-## Quick start
+# Solution
 
-1. Start the API (in-memory store, no database needed):
+TracKWheel AI continuously tracks wheelchair availability across hospital wards and predicts shortages before they happen.
 
-   ```bash
-   make backend
-   ```
+The platform:
 
-   The API is at **http://localhost:8000** and interactive docs at **http://localhost:8000/docs**.
+✅ Tracks wheelchair availability in real time
 
-2. Start the web app in a second terminal:
+✅ Forecasts future demand
 
-   ```bash
-   make frontend
-   ```
+✅ Calculates shortage risk
 
-3. Open **http://localhost:3000**.
+✅ Generates redistribution recommendations
 
-Or run everything in containers:
+✅ Creates workforce tasks
 
-```bash
-docker compose up --build
-```
-
-API on port **8000**, web on **3000**, PostgreSQL on host port **5433**, Redis on **6380**.
+✅ Visualises risk through a Digital Twin
 
 ---
 
-## Usage examples
+# Demo Scenario
 
-### Run the centrepiece scenario in the UI
+```text
+Patient Surge
 
-Open the dashboard and use the demo controls:
+↓
 
-- **Trigger Ward B surge** — runs the shortage-prevention scenario.
-- **Reset scenario** — restores the baseline.
-- **5G SA / LTE / Wi-Fi** — switches the simulated radio profile.
-- **Dispatch task** then **accept** / **complete** in Workforce — the transfer reconciles inventory and risk automatically.
+Demand Spike
 
-### Drive the whole story from the terminal
+↓
 
-With the API running:
+Current Available: 8
 
-```bash
-python3 demo/run_demo.py
-```
+Expected Demand: 15
 
-The driver uses the real API (no mocks), prints every step and asserts the expected result: **8 available / 91% risk → 12 available / 11% risk**. Use `--base-url` to point at another host and `--keep-open` to stop before completing the task.
+↓
 
-### Query the API directly
+Risk Score: 91%
 
-```bash
-# Inject a patient surge and recompute
-curl -X POST http://localhost:8000/api/demo/surge \
-  -H 'Content-Type: application/json' \
-  -d '{"location_id": "ward-b", "arrivals_2h": 30}'
+↓
 
-# Read the current dashboard state
-curl http://localhost:8000/api/facility
+Recommendation:
+Transfer 4 Wheelchairs
+
+↓
+
+Task Assigned
+
+↓
+
+Task Completed
+
+↓
+
+Risk Score: 11%
+
+↓
+
+Shortage Prevented
 ```
 
 ---
 
-## API surface
+# Meaningful AI
 
-Each router is mounted at both `/` and `/api`, so `/api/tasks` and `/tasks` are equivalent. `/api/meta` is the exception, available only under `/api`.
+TracKWheel AI uses AI to perform real operational work.
 
-| Method | Path | Purpose |
-| --- | --- | --- |
-| `GET` | `/api/facility` | Full dashboard state |
-| `GET` | `/api/inventory` | Inventory cells (filter by `location_id`, `category_id`) |
-| `GET` | `/api/assets` | Asset records (filter by location, category, status, `limit`) |
-| `GET` | `/api/risks` | Risk cells (optional `band` filter) |
-| `GET` | `/api/recommendations` | Recommendations (`status=open` by default, `all` for everything) |
-| `GET` | `/api/tasks` | Workforce tasks (optional `status` filter) |
-| `GET` | `/api/events` | Recent event feed (`limit`) |
-| `GET` | `/api/telemetry` | Current network telemetry |
-| `POST` | `/api/tasks` | Create a task from a recommendation |
-| `PATCH` | `/api/tasks/{task_id}` | Advance the task workflow |
-| `POST` | `/api/events/scan` | Ingest an RFID/QR movement event |
-| `POST` | `/api/assets/adjust` | Adjust an asset record |
-| `POST` | `/api/predict` | Ad-hoc forecast + risk + plan |
-| `POST` | `/api/demo/surge` | Inject a patient surge and recompute |
-| `POST` | `/api/demo/surge/clear` | Clear the surge |
-| `POST` | `/api/demo/reset` | Restore the baseline scenario |
-| `GET` | `/api/demo/profiles` | Active and available network profiles |
-| `POST` | `/api/demo/network/{profile}` | Switch network profile (`5g`, `4g`, `wifi`) |
-| `WS` | `/ws` | Live state push (initial state, heartbeat, `ping`/`state` commands) |
-| `GET` | `/health` · `/api/health` · `/api/meta` | Health, environment info, facility and model metadata |
+## Inputs
 
----
+- Wheelchair availability
+- Historical usage patterns
+- Simulated patient surge data
+- Resource distribution across wards
 
-## Configuration
+## AI Processing
 
-The backend reads environment variables with the `TRACKWISE_` prefix (optionally from `.env`). All settings have defaults and are defined in `backend/app/config.py`.
+```text
+Demand Forecasting
 
-| Variable | Default | Description |
-| --- | --- | --- |
-| `TRACKWISE_ENVIRONMENT` | `demo` | Environment label reported by `/health` |
-| `TRACKWISE_STORE` | `postgres` | `postgres` or `memory` (memory runs the demo with no database) |
-| `TRACKWISE_DATABASE_URL` | `postgresql+psycopg://trackwise:trackwise@db:5432/trackwise` | PostgreSQL connection string |
-| `TRACKWISE_REDIS_URL` | `redis://cache:6379/0` | Redis connection string |
-| `TRACKWISE_CACHE_ENABLED` | `true` | Cache flag |
-| `TRACKWISE_AI_ARTIFACTS` | `/app/ai/artifacts` | Directory holding `demand_model.joblib` |
-| `TRACKWISE_NETWORK_PROFILE` | `5g` | Initial radio profile: `5g`, `4g` or `wifi` |
-| `TRACKWISE_CORS_ORIGINS` | `*` | Comma-separated allowed origins (credentials are only sent with an explicit list) |
-| `TRACKWISE_SEED_ON_START` | `true` | Seed inventory, assets, tasks and events on startup |
-| `TRACKWISE_SIMULATOR_ENABLED` | `true` | Background ledger event source on/off |
-| `TRACKWISE_SIMULATOR_INTERVAL` | `8.0` | Seconds between simulated asset events |
+↓
 
-Frontend variables:
+Risk Scoring
 
-| Variable | Default | Description |
-| --- | --- | --- |
-| `NEXT_PUBLIC_API_URL` | `http://localhost:8000` | API base used by the browser |
-| `NEXT_PUBLIC_WS_URL` | derived from the API base | Optional WebSocket override |
-| `BACKEND_INTERNAL_URL` | `http://localhost:8000` | Rewrite target for `/api/*` in `frontend/next.config.ts` |
+↓
 
-A template lives in `.env.example`.
-
----
-
-## Testing
-
-```bash
-make test       # backend pytest suite
-make test-all   # backend suite + frontend TypeScript typecheck
+Recommendation Generation
 ```
 
-The backend tests live in `backend/tests/` and use pytest (plus httpx for API-level tests). The frontend has no unit-test runner; `npm run typecheck` (`tsc --noEmit`) is the frontend check.
+## Example Output
 
----
+```text
+Ward B
 
-## Repository layout
+Current Wheelchairs: 8
 
-```
-trackwise-ai/
-├── ai/trackwise_ai/       # catalogue, forecaster, risk engine, planner, training
-├── backend/app/           # FastAPI, ops engine, stores, routers, telemetry
-├── backend/tests/         # pytest suite
-├── frontend/src/          # Next.js app router, components, client store
-├── demo/                  # end-to-end scenario drivers
-├── docs/                  # AI, 5G, architecture, demo script, rubric
-├── presentation/          # HTML deck + speaker notes
-├── architecture/          # Mermaid system diagram
-├── assets/                # captured screenshots
-├── database/              # PostgreSQL schema and bootstrap SQL
-├── docker-compose.yml
-└── Makefile
+Expected Demand: 15
+
+Risk Score: 91%
+
+Recommendation:
+Transfer 4 Wheelchairs From Ward C
 ```
 
----
+### Prototype Note
 
-## Documentation
+This prototype uses simulated operational data to validate forecasting, risk scoring and recommendation workflows.
 
-- [`docs/AI.md`](docs/AI.md) — forecast, risk and planning design
-- [`docs/5G.md`](docs/5G.md) — the network story
-- [`docs/ARCHITECTURE.md`](docs/ARCHITECTURE.md) — system structure and data flow
-- [`docs/DEMO.md`](docs/DEMO.md) — demo script
-- [`docs/RUBRIC.md`](docs/RUBRIC.md) — AI NXT rubric mapping
-- [`docs/scope-lock.md`](docs/scope-lock.md) and [`docs/requirements-traceability.md`](docs/requirements-traceability.md) — scope and requirement traceability
+The objective is demonstrating the decision-making process, not claiming production-grade forecasting accuracy.
 
 ---
 
-## License
+# Purposeful Ultra5G
 
-No license file is present at the repository root. The code is unlicensed until the author adds a `LICENSE` file.
+TracKWheel AI does not use Ultra5G simply for dashboards or notifications.
+
+Ultra5G enables:
+
+## Mobile Asset Visibility
+
+Wheelchairs continuously move between wards, corridors, lifts and storage locations.
+
+Ultra5G supports continuous updates while assets remain mobile.
+
+---
+
+## High Device Density
+
+The platform is designed for environments where multiple:
+
+- RFID Readers
+- QR Scanners
+- Mobile Devices
+- IoT Gateways
+
+operate simultaneously.
+
+---
+
+## Mobile Workforce Coordination
+
+Porters receive assignments while moving across the hospital.
+
+---
+
+## Low-Latency Decision Making
+
+```text
+Wheelchair Movement
+
+↓
+
+Availability Update
+
+↓
+
+AI Recalculates Risk
+
+↓
+
+Recommendation Generated
+
+↓
+
+Task Sent To Porter
+
+↓
+
+Action Taken
+```
+
+This is where Ultra5G provides operational value beyond traditional connectivity.
+
+---
+
+# Architecture
+
+```mermaid
+flowchart LR
+
+A[Wheelchairs]
+
+A --> B[RFID / QR Tracking]
+
+B --> C[Ultra5G Network]
+
+C --> D[Inventory Engine]
+
+D --> E[AI Forecast Engine]
+
+E --> F[Risk Scoring]
+
+F --> G[Recommendation Engine]
+
+G --> H[Task Service]
+
+H --> I[Porter Mobile App]
+
+G --> J[Digital Twin Dashboard]
+
+I --> K[Transfer Completed]
+
+K --> L[Shortage Prevented]
+```
+
+---
+
+# Practical Benefit & Sustainability
+
+TracKWheel AI focuses on using existing resources more effectively before additional purchases become necessary.
+
+## Assumption-Based Evaluation
+
+### Staff Search Time
+
+| Metric | Before | After |
+|----------|----------|----------|
+| Search Time | 15 min | 5 min |
+
+**67% reduction**
+
+---
+
+### Wheelchair Utilisation
+
+| Metric | Before | After |
+|----------|----------|----------|
+| Utilisation | 60% | 80% |
+
+**33% improvement**
+
+---
+
+### Expected Impact
+
+- Better use of existing wheelchairs
+- Reduced idle assets
+- Reduced unnecessary purchases
+- Reduced staff search effort
+- Improved operational efficiency
+
+---
+
+# AI NXT Alignment
+
+### Problem-Solution Fit
+
+Preventing wheelchair shortages in hospital wards.
+
+---
+
+### Meaningful AI
+
+Forecasting, risk scoring and redistribution recommendations.
+
+---
+
+### Purposeful Ultra5G
+
+Real-time asset visibility and mobile workforce coordination.
+
+---
+
+### Working Prototype
+
+End-to-end shortage prevention workflow.
+
+---
+
+### Practical Benefit
+
+Better utilisation of existing hospital resources.
+
+---
+
+# Technology Stack
+
+### Frontend
+
+- Next.js
+- TypeScript
+- TailwindCSS
+- shadcn/ui
+
+### Backend
+
+- FastAPI
+- Python
+
+### Database
+
+- PostgreSQL
+- Redis
+
+### AI
+
+- XGBoost
+- Forecast Engine
+- Risk Scoring Engine
+- Recommendation Engine
+
+### Infrastructure
+
+- Docker
+- Tencent Cloud
+
+### Connectivity
+
+- U Mobile Ultra5G
+
+---
+
+# Repository Structure
+
+```text
+trackwheel-ai/
+
+├── frontend/
+├── backend/
+├── ai/
+├── database/
+├── architecture/
+├── docs/
+├── presentation/
+├── demo/
+└── assets/
+```
+
+---
+
+# Team
+
+| Member | Role |
+|----------|----------|
+| Nur Amirah Mohd Kamil | Product Lead · Solution Architect · AI Lead |
+| Nik Harith Sharifuddin Bin Mohd Suhaimi | Engineering Lead |
+| Chia Wen-Howe | Design Lead |
+| Oscar Kong Jian Fung | QA & Business Validation |
+
+---
+
+# Vision
+
+Move hospitals from:
+
+```text
+Reactive Operations
+
+↓
+
+Predictive Operations
+
+↓
+
+Preventative Operations
+```
+
+through AI-powered operational intelligence and Ultra5G-enabled real-time visibility.
+
+---
+
+<div align="center">
+
+# One Less Search.
+# One Less Shortage.
+# One Better Outcome.
+
+</div>
+
+
+
+
+
+
