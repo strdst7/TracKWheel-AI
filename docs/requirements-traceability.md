@@ -153,9 +153,9 @@ Patient surge → Wheelchair demand spikes → Availability falls → AI forecas
 
 | Requirement | Description |
 |---|---|
-| INV-05 | Delivery readiness: deployed demo, README, PRD, SDD, pitch deck, demo video, tool proofs, GitHub repo |
+| INV-05 | Delivery readiness: deployed demo, README, PRD, pitch deck, demo video, tool proofs, GitHub repo |
 
-**Deliverables:** ✅ README · ✅ PRD · ✅ SDD · ✅ Pitch deck · ✅ Demo video · ✅ CodeBuddy proof · ✅ WorkBuddy proof · ✅ GitHub repo
+**Deliverables:** ✅ README · ✅ PRD · ✅ Pitch deck · ✅ Demo video · ✅ CodeBuddy proof · ✅ WorkBuddy proof · ✅ GitHub repo
 
 ---
 

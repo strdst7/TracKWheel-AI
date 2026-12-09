@@ -45,7 +45,7 @@ TrackWise AI is an AI-powered hospital resource shortage prevention platform. It
 - NumPy `>=1.26,<3.0` - feature arrays and metrics.
 - joblib `>=1.4,<2.0` - model artifact serialization (`ai/artifacts/demand_model.joblib`).
 - pandas `>=2.2,<3.0` - declared in `backend/requirements.txt` but not imported anywhere in the codebase.
-- Not detected. No test files exist, `pytest` is not in `backend/requirements.txt`, yet `Makefile` target `test` runs `cd backend && python -m pytest -q`.
+- pytest `>=8.0,<9.0` - test framework for `backend/tests/` (6 test modules: `test_api.py`, `test_consistency.py`, `test_health.py`, `test_ledger.py`, `test_realtime.py`, `test_seed.py`), declared in `backend/requirements-dev.txt`; `Makefile` target `test` runs `cd backend && .venv/bin/python -m pytest -q`.
 - Docker Compose - orchestrates `db` (postgres:16-alpine), `cache` (redis:7-alpine), `backend`, `frontend` (`docker-compose.yml`).
 - Multi-stage Docker builds - `backend/Dockerfile` (python:3.13-slim) and `frontend/Dockerfile` (node:22-alpine, Next.js standalone).
 - Makefile - `up`, `down`, `logs`, `backend`, `frontend`, `train`, `test`, `reset`, `demo` targets (`Makefile`).
@@ -66,10 +66,10 @@ TrackWise AI is an AI-powered hospital resource shortage prevention platform. It
 - No `next-env` lint/prettier/eslint configuration files were detected at the repo root (ESLint/Biome/Prettier not configured).
 ## Platform Requirements
 - Python 3.10+, Node 20+ (per `README.md`); Docker optional.
-- `PYTHONPATH=ai:backend` so the backend can import `trackwise_ai` (README quick start; Dockerfile sets `PYTHONPATH=/app:/app/ai`).
+- `PYTHONPATH` so the backend can import `trackwise_ai`: the Makefile `backend` target sets `PYTHONPATH=../ai:.` and `backend/Dockerfile` sets `PYTHONPATH=/app:/app/ai`.
 - Postgres/Redis only when running the Docker path; the zero-dependency demo runs with `TRACKWISE_STORE=memory`.
 - Container images only (`backend/Dockerfile`, `frontend/Dockerfile`); no cloud hosting target is declared.
-- No TLS termination, auth, or rate limiting implemented (see `docs/ARCHITECTURE.md` "Security and production gaps").
+- No TLS termination, auth, or rate limiting implemented.
 <!-- GSD:stack-end -->
 
 <!-- GSD:conventions-start source:CONVENTIONS.md -->
@@ -93,9 +93,9 @@ TrackWise AI is an AI-powered hospital resource shortage prevention platform. It
 - Python (observed convention): 4-space indentation, double quotes, trailing commas in multi-line calls, two blank lines between top-level definitions. Lines are mostly under ~120 characters; no strict limit is enforced (`backend/app/services/engine.py` has some long lines).
 - TypeScript (observed convention): 2-space indentation, double quotes, semicolons, trailing commas, long Tailwind `className` strings (Prettier-style output without a Prettier config).
 - Every Python module (except trivial `__init__` re-exports) starts with `from __future__ import annotations` (`backend/app/main.py:1`, `ai/trackwise_ai/risk.py:17`, `demo/run_demo.py:12`).
-- Time is always timezone-aware UTC: `datetime.now(timezone.utc)` via local `_now()` / `utcnow()` helpers (`backend/app/services/engine.py:62-63`, `backend/app/schemas.py:14-15`). Never naive datetimes.
+- Time is always timezone-aware UTC: `datetime.now(timezone.utc)` via local `_now()` / `utcnow()` helpers (`backend/app/services/engine.py:78`, `backend/app/schemas.py:14-15`). Never naive datetimes.
 - TypeScript is checked by the compiler only: `"strict": true` in `frontend/tsconfig.json:7`, run with `npm run typecheck` (`tsc --noEmit`) from `frontend/package.json:9`.
-- Python has no configured linter/type checker. Type hints are comprehensive and `# type: ignore[arg-type]` is used sparingly (5 occurrences, e.g. `backend/app/services/engine.py:146`).
+- Python has no configured linter/type checker. Type hints are comprehensive and `# type: ignore[arg-type]` is used sparingly (5 occurrences, e.g. `backend/app/services/engine.py:169`).
 - No pre-commit hooks or CI lint stage exist.
 ## Import Organization
 - `@/*` maps to `./src/*` (`frontend/tsconfig.json:17`). All cross-directory imports in the frontend use it; relative imports appear only within `lib` (`frontend/src/lib/api.ts:1`).
@@ -104,33 +104,33 @@ TrackWise AI is an AI-powered hospital resource shortage prevention platform. It
 - Type-only imports in TS use `import type` (`frontend/src/lib/api.ts:1`, `frontend/src/components/task-card.tsx:8`).
 ## Error Handling
 - The service layer raises `ValueError` with a human-readable message; routers translate it to HTTP:
-- 404 vs 400 is decided by inspecting the message: `code = 404 if "not found" in message else 400` (`backend/app/routers/workflow.py:35`).
-- Illegal workflow transitions are guarded by the `TASK_FLOW` state machine (`backend/app/services/engine.py:53-59`) and raise `ValueError(f"illegal transition ...")` (`backend/app/services/engine.py:482-484`).
+- 404 vs 400 is decided by inspecting the message: `code = 404 if "not found" in message else 400` (`backend/app/routers/workflow.py:37`).
+- Illegal workflow transitions are guarded by the `TASK_FLOW` state machine (`backend/app/services/engine.py:58-64`) and raise `ValueError(f"illegal transition ...")` (`backend/app/services/engine.py:684-685`).
 - Graceful degradation for optional infrastructure uses broad `except Exception` plus logging, never a crash: PostgreSQL fallback to memory (`backend/app/db.py:43-47`), missing/broken model artifact to heuristic (`ai/trackwise_ai/forecast.py:110-112`), WebSocket transport errors (`backend/app/routers/ws.py:36-37`, `backend/app/services/broadcast.py:44-47`).
-- Validation errors in routers raise `HTTPException` directly (`backend/app/routers/demo.py:43-44`).
+- Validation errors in routers raise `HTTPException` directly (`backend/app/routers/demo.py:24, 49`).
 - A single `request<T>` fetch wrapper throws on non-OK responses with status and a truncated body (`frontend/src/lib/api.ts:10-28`); every call has a 4 s `AbortController` timeout.
 - Zustand actions catch failures and degrade to the local demo engine or set `lastError` (`frontend/src/store/ops.ts:105-107`, `frontend/src/store/ops.ts:114-116`).
-- UI code guards on missing state with an early return: `if (!state) return null;` (`frontend/src/app/page.tsx:30`, `frontend/src/app/tasks/page.tsx:22`).
+- UI code guards on missing state with an early return: `if (!state) return null;` (`frontend/src/app/page.tsx:29`, `frontend/src/app/assets/page.tsx:49`).
 ## Logging
-- One namespaced logger per area: `trackwise.engine`, `trackwise.ws`, `trackwise.db`, `trackwise.store` (`backend/app/services/engine.py:51`, `backend/app/services/broadcast.py:15`, `backend/app/db.py:13`, `backend/app/store/__init__.py:9`).
-- Global config once in `backend/app/main.py:14`: `logging.basicConfig(level=logging.INFO, format="%(asctime)s %(levelname)s %(name)s %(message)s")`.
-- `logger.info` for lifecycle/state changes, `logger.debug` for per-request detail (`backend/app/services/engine.py:239`), `logger.warning` for degraded fallbacks (`backend/app/db.py:44`).
+- One namespaced logger per area: `trackwise.engine`, `trackwise.ws`, `trackwise.db`, `trackwise.store` (`backend/app/services/engine.py:56`, `backend/app/services/broadcast.py:15`, `backend/app/db.py:13`, `backend/app/store/__init__.py:9`).
+- Global config once in `backend/app/main.py:15`: `logging.basicConfig(level=logging.INFO, format="%(asctime)s %(levelname)s %(name)s %(message)s")`.
+- `logger.info` for lifecycle/state changes, `logger.debug` for per-request detail (`backend/app/services/engine.py:407`), `logger.warning` for degraded fallbacks (`backend/app/db.py:44`).
 ## Comments
-- Comments explain *why*, usually calibration rationale, demo constraints, or a deliberate trade-off (e.g. `backend/app/services/engine.py:220-221`, `backend/app/services/seed.py:95-96`, `ai/trackwise_ai/forecast.py:150-151`).
+- Comments explain *why*, usually calibration rationale, demo constraints, or a deliberate trade-off (e.g. `backend/app/services/engine.py:252-253`, `backend/app/services/seed.py:95-96`, `ai/trackwise_ai/forecast.py:150-151`).
 - Module docstrings are narrative and carry the design rationale (`backend/app/store/base.py:1-8`, `ai/trackwise_ai/catalog.py:1-5`, `frontend/src/lib/domain.ts:1-8`).
-- Sphinx-style `#:` comments document dataclass/settings fields (`ai/trackwise_ai/catalog.py:18-24`, `backend/app/config.py:18`).
-- Section banner comments organize long files: `# ------------------------------------------------------------------- startup` (`backend/app/services/engine.py:75`, `backend/app/store/...`).
+- Sphinx-style `#:` comments document dataclass/settings fields (`ai/trackwise_ai/catalog.py:18-24`, `backend/app/config.py:19`).
+- Section banner comments organize long files: `# ------------------------------------------------------------------- startup` (`backend/app/services/engine.py:91`, `backend/app/store/...`).
 - There are no `TODO`/`FIXME`/`HACK`/`XXX` comments in the repository.
-- Minimal. One file-level block comment in `frontend/src/lib/domain.ts:1-8` and one field-level `/** ... */` on `history` in `frontend/src/lib/types.ts:175`. Components and helpers are uncommented.
+- Minimal. One file-level block comment in `frontend/src/lib/domain.ts:1-8` and one field-level `/** ... */` on `history` in `frontend/src/lib/types.ts:183-184`. Components and helpers are uncommented.
 ## Function Design
 - Explicit type hints on every parameter and return value.
 - Keyword-only arguments for optional knobs after `*` (`ai/trackwise_ai/recommend.py:96`, `ai/trackwise_ai/risk.py:74-79`).
 - Pydantic models are passed as whole request objects rather than many scalars (`TaskCreate`, `ScanEvent`, `SurgeRequest`) in `backend/app/services/engine.py`.
 - Python functions always declare return types, including `-> None`.
 - Core logic returns typed models or dataclasses (`DashboardState`, `RiskBreakdown`, `ForecastResult`, `RecommendationPlan | None`), not raw dicts. Dataclasses expose `as_dict()` for serialization at the JSON boundary (`ai/trackwise_ai/forecast.py:65`, `ai/trackwise_ai/risk.py:48`, `ai/trackwise_ai/recommend.py:59`).
-- Ad-hoc endpoints (`health`, `meta`, `profiles`) return plain `dict` (`backend/app/main.py:54`, `backend/app/routers/demo.py:37`).
+- Ad-hoc endpoints (`health`, `meta`, `profiles`) return plain `dict` (`backend/app/main.py:61-68`, `backend/app/routers/demo.py:41-43`).
 ## Module Design
-- Python packages declare `__all__` (`backend/app/store/__init__.py:44`, `ai/trackwise_ai/__init__.py:19-31`).
+- Python packages declare `__all__` (`backend/app/store/__init__.py:44`, `ai/trackwise_ai/__init__.py:14-28`).
 - TypeScript components use named exports (`export function TaskCard`); Next.js pages/layouts use default exports (`export default function DashboardPage`, `frontend/src/app/layout.tsx:12`).
 - No barrel files in the frontend; imports point directly at the owning module.
 - `"use client"` is the first line only when the file uses hooks, browser APIs or the Zustand store (`frontend/src/app/page.tsx:1`, `frontend/src/components/app-shell.tsx:1`, `frontend/src/store/ops.ts:1`). Presentational components stay server-compatible with no directive (`risk-gauge.tsx`, `coverage-bar.tsx`, `sparkline.tsx`, `ui/*`).
@@ -138,8 +138,8 @@ TrackWise AI is an AI-powered hospital resource shortage prevention platform. It
 - UI variants use `class-variance-authority` (`frontend/src/components/ui/button.tsx:6-27`, `frontend/src/components/ui/badge.tsx:6-20`).
 - Conditional classes go through `cn()` (`clsx` + `tailwind-merge`) from `frontend/src/lib/utils.ts:4-6`.
 - Design tokens are semantic Tailwind v4 theme variables declared in `frontend/src/app/globals.css:3-24` (`text-critical`, `bg-brand-soft`, `border-line`); never raw hex classes in components. Utility classes `.num`, `.card`, `.animate-rise`, `.scroll-thin` are defined in the same file.
-- Routers are thin (`backend/app/routers/read.py`, `workflow.py`, `demo.py`, `ws.py`): each declares `router = APIRouter(tags=[...])` (with `prefix="/demo"` for demo), annotates `response_model`, and delegates to the engine. Both bare and `/api`-prefixed mounts are registered in `backend/app/main.py:47-49`.
-- Routes are `def` for pure reads and `async def` for mutations/IO (`backend/app/routers/read.py` vs `backend/app/routers/workflow.py:22`).
+- Routers are thin (`backend/app/routers/read.py`, `workflow.py`, `demo.py`, `ws.py`): each declares `router = APIRouter(tags=[...])` (with `prefix="/demo"` for demo), annotates `response_model`, and delegates to the engine. Both bare and `/api`-prefixed mounts are registered in `backend/app/main.py:57-58`.
+- Routes are `def` for pure reads and `async def` for mutations/IO (`backend/app/routers/read.py` vs `backend/app/routers/workflow.py:24`).
 - `Store` is an ABC with `@abstractmethod` `...` bodies (`backend/app/store/base.py:28-57`); `MemoryStore` and `SqlStore` implement identical semantics. The service layer only talks to the port.
 ## SQL Conventions
 - Uppercase keywords, aligned column types, `snake_case` identifiers.
@@ -199,7 +199,7 @@ TrackWise AI is an AI-powered hospital resource shortage prevention platform. It
 - Used by: `backend/app/services/engine.py`, `backend/app/services/seed.py`, `backend/app/main.py` (catalogue in `/api/meta`).
 - Purpose: The mutation loop, seeding, telemetry simulation, WS fan-out.
 - Location: `backend/app/services/`
-- Contains: `engine.py` (684 lines), `seed.py`, `telemetry.py`, `broadcast.py`.
+- Contains: `engine.py` (888 lines), `seed.py`, `telemetry.py`, `broadcast.py`.
 - Depends on: the AI package, the store port, Pydantic schemas.
 - Used by: routers via `get_engine()` (`backend/app/deps.py`).
 - Purpose: Persistence behind a stable interface.
@@ -257,7 +257,7 @@ TrackWise AI is an AI-powered hospital resource shortage prevention platform. It
 - Location: `ai/trackwise_ai/train.py`
 - Triggers: `python -m trackwise_ai.train --out ./artifacts` (`make train`), or `backend/entrypoint.sh` when the artifact is missing.
 ## Architectural Constraints
-- **Threading:** FastAPI async event loop for HTTP/WS handlers; `OpsEngine` serializes mutations with `threading.RLock` (`engine.py:71`); `Hub` uses `asyncio.Lock`; `SqlStore` uses synchronous SQLAlchemy sessions (`backend/app/store/sql.py`).
+- **Threading:** FastAPI async event loop for HTTP/WS handlers; `OpsEngine` serializes mutations with `threading.RLock` (`engine.py:87`); `Hub` uses `asyncio.Lock`; `SqlStore` uses synchronous SQLAlchemy sessions (`backend/app/store/sql.py`).
 - **Global state:** module-level singletons `_engine` (`backend/app/deps.py`), `_store` (`backend/app/store/__init__.py`), `hub` (`backend/app/services/broadcast.py`), `telemetry` plus `_rng`/`_samples` (`backend/app/services/telemetry.py`); frontend `socket`/`retry`/`poll` (`frontend/src/store/ops.ts`).
 - **Single-process assumption:** surge state and recommendation bookkeeping live only in the `OpsEngine` instance; running multiple uvicorn workers would split state and WebSocket clients.
 - **Python path coupling:** `backend` imports `trackwise_ai` from `ai/`; both the Makefile and the backend Dockerfile set `PYTHONPATH` accordingly.

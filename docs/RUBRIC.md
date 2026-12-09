@@ -26,12 +26,12 @@ Demo moment: baseline Ward B wheelchairs 8 / low risk → surge 30 arrivals → 
 
 | Capability | Implementation | Where to see it |
 | --- | --- | --- |
-| Analyse | Routine + event demand model over occupancy, time, category and recent draw | Recommendation page model card |
-| Predict | Expected demand and projected stock-out horizon | Risk cells, digital twin |
-| Quantify | Calibrated 0–100 risk + confidence | Every risk badge and gauge |
-| Recommend | Smallest transfer under a 15% residual-risk target, with donor surplus proof | Recommendation card rationale |
-| Explain | Drivers list, coverage arithmetic, confidence factors | Card and cell details |
-| Validate | R² 0.771, MAE 0.61, risk AUC 0.935, Brier 0.091 | Recommendations page |
+| Analyse | Routine + event demand model over occupancy, time, category and recent draw | Model card in `docs/AI.md`; `GET /api/meta` |
+| Predict | Expected demand and projected stock-out horizon | `GET /api/risks`; risk and twin views are UI placeholders |
+| Quantify | Calibrated 0–100 risk + confidence | Risk fields in `GET /api/risks`; `risk-gauge.tsx` is not mounted in any page |
+| Recommend | Smallest transfer under a 15% residual-risk target, with donor surplus proof | Rationale in `GET /api/recommendations`; `recommendation-card.tsx` is not mounted in any page |
+| Explain | Drivers list, coverage arithmetic, confidence factors | Drivers in `GET /api/risks` and rationale in `GET /api/recommendations`; no UI detail views yet |
+| Validate | R² 0.771, MAE 0.61, risk AUC 0.935, Brier 0.091 | `docs/AI.md`; `/api/meta` |
 
 No chat endpoint, no generated prose, no agent acting without a human dispatcher.
 
@@ -49,7 +49,7 @@ No chat endpoint, no generated prose, no agent acting without a human dispatcher
 | 5G role | Private slice + on-prem MEC keeps the scan → insight → action loop inside ~18 ms |
 | Proof | Live profile switch: 5G 11 ms / 99.93% vs LTE 47 ms / 98.12% vs Wi-Fi 26 ms / 97.20% |
 
-The event feed shows `RFID → 11 ms → edge AI 4.5 ms → 17.5 ms`, and every state change on screen arrived over that link.
+The event feed shows each event's `<n> ms` edge RTT and the active network-profile badge, and every state change on screen arrived over that link.
 
 ---
 
@@ -60,7 +60,7 @@ The event feed shows `RFID → 11 ms → edge AI 4.5 ms → 17.5 ms`, and every 
 | Run locally with no database | ✅ in-memory store |
 | Run with PostgreSQL | ✅ SQLAlchemy store with automatic fallback |
 | Live API + WebSocket | ✅ FastAPI + `/ws` |
-| Full scenario from UI | ✅ surge → risk → recommend → task → complete |
+| Full scenario from UI | ⚠️ partial — only the surge button is wired; risk, recommendation and task views are placeholders |
 | Full scenario from terminal | ✅ `demo/run_demo.py` |
 | Works if backend fails | ✅ client-side mirror engine |
 | Responsive control room | ✅ five pages, desktop and mobile nav |
@@ -81,7 +81,7 @@ Task assigned (owner, ETA, SLA)
 Problem solved (12 available, 11% risk)
 ```
 
-Every transition is a visible UI state, not a slide.
+Only the surge transition is a visible UI state today; risk, recommendation, task and completion transitions are not yet wired in the UI.
 
 ---
 

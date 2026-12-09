@@ -143,7 +143,7 @@ curl -X POST http://localhost:8000/api/demo/reset
 | Recommendations empty after surge | Press **Reset scenario**, then surge again; confirm the seed includes Ward B wheelchairs at 8 |
 | Confidence shows 91% instead of 92% | Telemetry is older than 12 minutes in the simulated clock; reset the scenario |
 | Port 3000 already used | `cd frontend && npm run dev -- -p 3001` and set `NEXT_PUBLIC_API_URL` if needed |
-| Docker database not ready | The API retries and falls back to memory; `docker compose logs api` |
+| Docker database not ready | The API retries and falls back to memory; `docker compose logs backend` |
 
 ---
 
@@ -157,8 +157,13 @@ Expected tail:
 
 ```
 STEP 7  Outcome
-  ward B wheelchairs ........ 12
-  ward B risk ............... 11%
-  recommendation status ..... completed
-  PASS — shortage prevented
+  available wheelchairs        12
+  expected demand              15
+  risk                         11% (healthy)
+  ward risk                    11%
+  critical alerts              0
+  shortages prevented          1
+  open recommendations         0
+
+PASS — shortage prevented: 8 available / 91% risk → 12 available / 11% risk
 ```

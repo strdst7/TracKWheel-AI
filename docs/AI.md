@@ -24,12 +24,12 @@ Features (`ai/trackwise_ai/forecast.py`):
 | `hour_sin`, `hour_cos` | Clinical demand peaks late morning and early evening |
 | `dow`, `is_weekend` | Weekday and weekend operating rhythm |
 | `occupancy_ratio` | Busier wards consume more |
-| `category_usage` | Wheelchairs and PPE have different per-patient rates |
+| `category_usage` | Per-category consumption differs (wheelchair: 0.50 units per arrival) |
 | `criticality` | Heavy equipment is used more carefully and less often |
 | `lag_2h` | What the ward actually consumed in the last 2 hours |
 | `rolling_6h_mean` | Short-term trend, resistant to one noisy read |
 
-The training set is **synthetic but latent-process based**: 90 days × 12 two-hour windows × 4 zones × 6 categories = **25,920 rows**. The generator encodes occupancy, time of day, weekend effects, an outbreak week and noise; the model has to recover that structure. This keeps the demo honest — no patient data is used — while producing a model that behaves like a real demand model.
+The training set is **synthetic but latent-process based**: 90 days × 12 two-hour windows × 4 zones × 1 category = **4,320 rows**. The generator encodes occupancy, time of day, weekend effects, an outbreak week and noise; the model has to recover that structure. This keeps the demo honest — no patient data is used — while producing a model that behaves like a real demand model.
 
 Artifacts are stored in `ai/artifacts/demand_model.joblib`. If the artifact is missing, the forecaster degrades to a transparent heuristic instead of failing.
 
@@ -55,8 +55,8 @@ The observed draw is a floor so a quiet model cannot hide a ward that has demons
 | --- | --- |
 | R² | **0.7708** |
 | MAE | **0.61 units / 2h** |
-| Train rows | 22,032 |
-| Test rows | 3,888 |
+| Train rows | 3,672 |
+| Test rows | 648 |
 
 ---
 
