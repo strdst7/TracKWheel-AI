@@ -40,6 +40,7 @@ from app.schemas import (
 )
 from app.services import seed as seeder
 from app.services.broadcast import hub
+from app.services.history import DemandHistory, demand_history
 from app.services.ledger import derive_inventory
 from app.services.telemetry import telemetry
 from app.store import Store
@@ -118,34 +119,56 @@ class OpsEngine:
             base = min(1.18, base + 0.12)
         return round(base, 3)
 
-    def _demand_for(self, item: InventoryItem) -> tuple[int, object, float]:
+    def _history(self) -> dict[str, DemandHistory]:
+        return demand_history(self.store.snapshot(event_limit=500).events, now=_now())
+
+    def _demand_for(
+        self,
+        item: InventoryItem,
+        history: dict[str, DemandHistory] | None = None,
+        *,
+        occupancy_ratio: float | None = None,
+        arrivals_2h: float | None = None,
+    ) -> tuple[int, object, float]:
         cat = CATEGORY_BY_ID[item.category_id]
-        occupancy = self._occupancy(item.location_id)
-        surge = self.surges.get(item.location_id)
-        arrivals = float(surge["arrivals_2h"]) if surge else 0.0
+        occupancy = occupancy_ratio if occupancy_ratio is not None else self._occupancy(item.location_id)
+        if arrivals_2h is not None:
+            arrivals = float(arrivals_2h)
+        else:
+            surge = self.surges.get(item.location_id)
+            arrivals = float(surge["arrivals_2h"]) if surge else 0.0
+        hist = history.get(item.location_id) if history else None
+        has_history = bool(hist and hist.samples)
         forecast = self.forecaster.forecast(
             ForecastInput(
                 category=cat,
                 occupancy_ratio=occupancy,
                 arrivals_2h=arrivals,
-                recent_consumption_2h=float(item.last_2h_consumption),
-                rolling_mean_6h=float(item.rolling_6h_mean),
+                recent_consumption_2h=float(hist.last_2h) if has_history else None,
+                rolling_mean_6h=hist.rolling_6h if has_history else None,
             )
         )
-        # The forecast is floored by the observed draw rate so a quiet model cannot
-        # hide a ward that has demonstrably been burning through stock.
-        expected = max(forecast.expected_demand, int(round(item.rolling_6h_mean)), 1)
+        # The forecast is floored by the catalogue prior and the observed draw
+        # rate: consuming a unit must raise risk through availability, never
+        # lower it by shrinking the rolling mean.
+        expected = max(
+            forecast.expected_demand,
+            int(round(hist.rolling_6h)) if has_history else 0,
+            item.baseline_demand,
+            1,
+        )
         return expected, forecast, occupancy
 
     def _compute(self, inventory: list[InventoryItem]):
         now = _now()
+        history = self._history()
         cells: list[RiskCell] = []
         demand: dict[str, int] = {}
         forecasts: dict[str, object] = {}
 
         for item in inventory:
             cat = CATEGORY_BY_ID[item.category_id]
-            expected, forecast, occupancy = self._demand_for(item)
+            expected, forecast, occupancy = self._demand_for(item, history)
             freshness = max(0.0, (now - item.last_scan_at).total_seconds() / 60.0)
             breakdown = RiskEngine.score(
                 cat,
@@ -825,26 +848,13 @@ class OpsEngine:
         item = inventory.get(f"{request.location_id}:{request.category_id}")
         if item is None:
             raise ValueError("unknown inventory cell")
-        occupancy = (
-            request.occupancy_ratio
-            if request.occupancy_ratio is not None
-            else self._occupancy(request.location_id)
+        history = self._history()
+        expected, forecast, occupancy = self._demand_for(
+            item,
+            history,
+            occupancy_ratio=request.occupancy_ratio,
+            arrivals_2h=request.arrivals_2h,
         )
-        arrivals = (
-            request.arrivals_2h
-            if request.arrivals_2h is not None
-            else float(self.surges.get(request.location_id, {}).get("arrivals_2h", 0.0))
-        )
-        forecast = self.forecaster.forecast(
-            ForecastInput(
-                category=cat,
-                occupancy_ratio=occupancy,
-                arrivals_2h=arrivals,
-                recent_consumption_2h=float(item.last_2h_consumption),
-                rolling_mean_6h=float(item.rolling_6h_mean),
-            )
-        )
-        expected = max(forecast.expected_demand, int(round(item.rolling_6h_mean)), 1)
         breakdown = RiskEngine.score(
             cat,
             item.available,
@@ -859,7 +869,7 @@ class OpsEngine:
                 available=other.available,
                 # Same per-donor demand calculation the planner uses, so predict
                 # and the dashboard cannot disagree about a donor's surplus.
-                expected_demand=self._demand_for(other)[0],
+                expected_demand=self._demand_for(other, history)[0],
                 safety_units=cat.safety_units,
             )
             for other in inventory.values()

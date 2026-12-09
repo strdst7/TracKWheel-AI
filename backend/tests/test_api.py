@@ -237,3 +237,24 @@ def test_adjust_unknown_asset_is_404(client):
 def test_adjust_unknown_status_is_422(client):
     response = client.post("/api/assets/adjust", json={"asset_code": "WC-001", "status": "broken"})
     assert response.status_code == 422
+
+
+def _ward_b_cell(client) -> dict:
+    state = client.get("/api/facility").json()
+    return next(cell for cell in state["risks"] if cell["location_id"] == "ward-b")
+
+
+def test_consume_scan_feeds_history_into_the_demand_path(client):
+    before = _ward_b_cell(client)
+
+    response = client.post(
+        "/api/events/scan",
+        json={"kind": "rfid", "location_id": "ward-b", "category_id": "wheelchair", "direction": "consume"},
+    )
+    assert response.status_code == 200
+
+    after = _ward_b_cell(client)
+    assert after["available"] == before["available"] - 1
+    assert after["score"] > before["score"]
+    # The observed draw replaces the catalogue lag, so velocity drops below 1.
+    assert after["velocity_ratio"] < before["velocity_ratio"]
