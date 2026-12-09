@@ -105,7 +105,7 @@ Wave structure: Wave 1 → 02-01 · Wave 2 → 02-02 *(blocked on Wave 1)* · Wa
 Plans:
 - [x] 03-01-PLAN.md — Safe donor planning core: donor projections, risk-aware selection, refusal and unit proof
 - [x] 03-02-PLAN.md — Contract, persistence and engine wiring: donor telemetry, Ward B smoke path, refusal and idempotence API tests
-- [ ] 03-03-PLAN.md — Recommendations view: contract mirror, donor impact card, store-driven page and dashboard top plan
+- [x] 03-03-PLAN.md — Recommendations view: contract mirror, donor impact card, store-driven page and dashboard top plan
 
 Wave structure: Wave 1 → 03-01 · Wave 2 → 03-02 *(blocked on Wave 1)* · Wave 3 → 03-03 *(blocked on Waves 1–2)*
 

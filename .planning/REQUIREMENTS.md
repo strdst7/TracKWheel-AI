@@ -55,7 +55,7 @@ Patient surge → Demand spike → AI risk analysis → Recommendation
 
 - [x] **UX-01**: Dashboard displays facility health, risk score, open tasks and recommendations
 - [x] **UX-02**: Inventory view displays current wheelchair availability and inventory by ward
-- [ ] **UX-03**: Recommendations view displays the recommendation, expected impact and confidence
+- [x] **UX-03**: Recommendations view displays the recommendation, expected impact and confidence
 - [ ] **UX-04**: Workforce view displays open tasks, task status and assignment state
 - [ ] **UX-05**: Digital twin displays Ward A, Ward B, Ward C and the Emergency Department
 - [ ] **UX-06**: Basic role-oriented views for Operations Manager, Inventory Controller and Nurse Supervisor, without complex authentication
@@ -175,7 +175,7 @@ Which phases cover which requirements. Full mapping in [`docs/requirements-trace
 | REC-02 | Phase 3 | Complete |
 | REC-03 | Phase 3 | Complete |
 | REC-04 | Phase 3 | Complete |
-| UX-03 | Phase 3 | Pending |
+| UX-03 | Phase 3 | Complete |
 | WF-01 | Phase 4 | Pending |
 | WF-02 | Phase 4 | Pending |
 | WF-03 | Phase 4 | Pending |
