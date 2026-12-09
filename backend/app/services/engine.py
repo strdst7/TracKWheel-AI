@@ -656,7 +656,7 @@ class OpsEngine:
                 # may already have moved); only an open plan can become a task.
                 raise ValueError(f"recommendation {rec.id} is {rec.status}")
 
-            assignee = payload.assigned_to or seeder.TECHNICIANS[len(self.store.snapshot().tasks) % len(seeder.TECHNICIANS)]
+            assignee = payload.assigned_to
             quantity = payload.quantity if payload.quantity is not None else (rec.quantity if rec else 1)
             title = payload.title or (rec.title if rec else f"Move {quantity} units")
             category_id = payload.category_id or (rec.category_id if rec else "wheelchair")
@@ -682,7 +682,7 @@ class OpsEngine:
                 to_location_id=to_id,
                 to_location_name=to_loc.name,
                 assigned_to=assignee,
-                assigned_at=_now(),
+                assigned_at=_now() if assignee else None,
                 eta_minutes=max(6, (rec.handling_minutes if rec else 10) + 4),
                 sla_minutes=payload.sla_minutes,
                 recommendation_id=rec.id if rec else None,
@@ -697,7 +697,7 @@ class OpsEngine:
             latency = telemetry.loop_latency_ms(telemetry.sample()[0])
             self._log(
                 "task",
-                f"Task dispatched to {task.assigned_to}: {task.title}",
+                f"Task dispatched to {task.assigned_to or 'the technician pool'}: {task.title}",
                 location_id=task.to_location_id,
                 category_id=task.category_id,
                 actor="TrackWise AI",
@@ -731,6 +731,11 @@ class OpsEngine:
                 if patch.assigned_to:
                     task.assigned_to = patch.assigned_to
                 if target == "assigned":
+                    if task.assigned_to is None:
+                        roster = seeder.TECHNICIANS
+                        task.assigned_to = roster[
+                            len(self.store.snapshot().tasks) % len(roster)
+                        ]
                     task.assigned_at = _now()
                 elif target == "accepted":
                     task.accepted_at = _now()
