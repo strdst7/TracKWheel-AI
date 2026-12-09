@@ -1,9 +1,10 @@
 "use client";
 
-import { Accessibility, Building2, ClipboardList, Clock, Gauge, Radio, Sparkles } from "lucide-react";
+import { Accessibility, Building2, ClipboardList, Clock, Radio, Sparkles, type LucideIcon } from "lucide-react";
 
 import { EventFeed } from "@/components/event-feed";
 import { PageHeader } from "@/components/page-header";
+import { RiskBoard } from "@/components/risk-board";
 import { Badge } from "@/components/ui/badge";
 import { Card, CardBody, CardHeader } from "@/components/ui/card";
 import { LOCATIONS } from "@/lib/domain";
@@ -88,6 +89,10 @@ export default function DashboardPage() {
         })}
       </section>
 
+      <section className="mt-4">
+        <RiskBoard cells={state.risks} />
+      </section>
+
       <section className="mt-4 grid gap-4 lg:grid-cols-3">
         <div className="space-y-4 lg:col-span-2">
           <Card>
@@ -107,7 +112,6 @@ export default function DashboardPage() {
           </Card>
 
           <div className="grid gap-4 sm:grid-cols-2">
-            <Placeholder icon={Gauge} title="Risk analysis" message="Arrives in Phase 2" />
             <Placeholder
               icon={Sparkles}
               title="AI recommendations"
@@ -159,7 +163,7 @@ function Placeholder({
   title,
   message,
 }: {
-  icon: typeof Gauge;
+  icon: LucideIcon;
   title: string;
   message: string;
 }) {

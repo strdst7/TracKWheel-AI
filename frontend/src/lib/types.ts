@@ -32,10 +32,17 @@ export interface RiskCell {
   expected_demand: number;
   coverage: number;
   shortage: number;
+  /** Risk confidence: how much the score can be trusted given scan freshness. */
   confidence: number;
+  /** Forecast confidence: how much the demand forecast can be trusted. */
+  forecast_confidence: number;
   time_to_stockout_hours: number | null;
   velocity_ratio: number;
   demand_source: string;
+  /** Plain-language explanation of why the score is what it is. */
+  explanation: string;
+  /** Individual model factors with their direction and weight. */
+  contributions: string[];
   drivers: string[];
   computed_at: string;
 }

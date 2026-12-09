@@ -201,9 +201,12 @@ export function computeState(state: DashboardState): DashboardState {
       coverage,
       shortage,
       confidence: Math.max(0.55, Math.min(0.98, 1 - freshness / 60)),
+      forecast_confidence: 0,
       time_to_stockout_hours: shortage ? item.available / (demand / 2) : null,
       velocity_ratio: surge ? 2.1 : 1.05,
       demand_source: surge ? "model" : "blended",
+      explanation: "",
+      contributions: [],
       drivers,
       computed_at: now().toISOString(),
     };
