@@ -81,6 +81,24 @@ export function RecommendationCard({
         </span>
       </div>
 
+      <div
+        className={cn(
+          "mt-2 flex flex-wrap items-center gap-x-3 gap-y-1 rounded-lg bg-canvas px-3 py-1.5 text-[10px] text-ink-muted",
+          compact && "py-1",
+        )}
+      >
+        <span className="flex items-center gap-1 font-semibold tracking-wide uppercase">
+          <ArrowRight className="size-3" />
+          Donor impact
+        </span>
+        <span className="num">
+          {rec.donor_location_name}: {rec.donor_risk_before.toFixed(0)}% → {rec.donor_risk_after.toFixed(0)}% risk
+        </span>
+        <span className="num">
+          {rec.donor_available_before} → {rec.donor_available_after} available
+        </span>
+      </div>
+
       {!compact ? (
         <ul className="mt-2.5 space-y-1 border-t border-line/70 pt-2.5">
           {rec.rationale.slice(0, 3).map((line) => (

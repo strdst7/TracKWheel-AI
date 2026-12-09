@@ -66,6 +66,11 @@ export interface Recommendation {
   available_before: number;
   available_after: number;
   expected_demand: number;
+  donor_risk_before: number;
+  donor_risk_after: number;
+  donor_available_before: number;
+  donor_available_after: number;
+  donor_expected_demand: number;
   handling_minutes: number;
   rationale: string[];
   title: string;
