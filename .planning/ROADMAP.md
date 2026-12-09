@@ -85,7 +85,7 @@ Plans:
 
 Plans:
 - [x] 02-01-PLAN.md — AI contracts and demand history: risk explanation, forecast/risk confidence, event-derived history windows, golden-value tests
-- [ ] 02-02-PLAN.md — Engine and API wiring: history into the forecast, enriched risk cells and predict contract, artifact-backed model proof
+- [x] 02-02-PLAN.md — Engine and API wiring: history into the forecast, enriched risk cells and predict contract, artifact-backed model proof
 - [ ] 02-03-PLAN.md — Frontend risk board from the backend snapshot and removal of the client-side domain engine
 
 Wave structure: Wave 1 → 02-01 · Wave 2 → 02-02 *(blocked on Wave 1)* · Wave 3 → 02-03 *(blocked on Waves 1–2)*
@@ -171,7 +171,7 @@ Phases execute in numeric order: 1 → 2 → 3 → 4 → 5 → 6 → 7 → 8
 | Phase | Plans Complete | Status | Completed |
 |-------|----------------|--------|-----------|
 | 1. Scope Lock & Live Wheelchair Visibility | 4/4 | Complete    | 2026-12-09 |
-| 2. AI Prediction Engine | 1/3 | In Progress|  |
+| 2. AI Prediction Engine | 2/3 | In Progress|  |
 | 3. Recommendation Engine | 0/TBD | Not started | - |
 | 4. Workforce Action | 0/TBD | Not started | - |
 | 5. Digital Twin & Experience | 0/TBD | Not started | - |

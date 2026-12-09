@@ -3,15 +3,15 @@ gsd_state_version: 1.0
 milestone: v1.0
 milestone_name: milestone
 status: executing
-stopped_at: Completed 02-01-PLAN.md
-last_updated: "2026-12-09T08:23:30.922Z"
+stopped_at: Completed 02-02-PLAN.md
+last_updated: "2026-12-09T09:30:18.074Z"
 last_activity: 2026-12-09
 progress:
   total_phases: 8
   completed_phases: 1
   total_plans: 7
-  completed_plans: 5
-  percent: 71
+  completed_plans: 6
+  percent: 86
 ---
 
 # Project State
@@ -26,11 +26,11 @@ See: .planning/PROJECT.md (updated 2026-12-08)
 ## Current Position
 
 Phase: 2 (AI Prediction Engine) — EXECUTING
-Plan: 2 of 3
+Plan: 3 of 3
 Status: Ready to execute
 Last activity: 2026-12-09
 
-Progress: [███████░░░] 71%
+Progress: [█████████░] 86%
 
 ## Performance Metrics
 
@@ -58,6 +58,7 @@ Progress: [███████░░░] 71%
 | Phase 01 P03 | 12min | 3 tasks | 6 files |
 | Phase 01 P04 | 8min | 3 tasks | 4 files |
 | Phase 02 P01 | 5min | 3 tasks | 5 files |
+| Phase 02 P02 | 42min | 3 tasks | 4 files |
 
 ## Accumulated Context
 
@@ -84,6 +85,9 @@ Recent decisions affecting current work:
 - [Phase 02]: rolling_6h is the 6h total divided by 3 (mean per 2h bucket) so it shares the last_2h scale
 - [Phase 02]: The risk explanation is assembled from the curve's own intermediates so it cannot drift from the score it explains
 - [Phase 02]: Arrivals are bounded 0..500 and occupancy 0..1.2 at the Pydantic boundary — Invalid caller input returns 422 before the model runs (T-02-01)
+- [Phase 02]: History is read once per _compute/predict from the event log and shared by every cell and donor
+- [Phase 02]: Expected demand is floored at the catalogue baseline so consuming a unit can never lower risk
+- [Phase 02]: The artifact-backed test skips only when the shipped model cannot be deserialized on the host (xgboost needs libomp)
 
 ### Pending Todos
 
@@ -109,6 +113,6 @@ None yet.
 
 ## Session Continuity
 
-Last session: 2026-12-09T08:23:30.698Z
-Stopped at: Completed 02-01-PLAN.md
+Last session: 2026-12-09T09:30:16.544Z
+Stopped at: Completed 02-02-PLAN.md
 Resume file: None
