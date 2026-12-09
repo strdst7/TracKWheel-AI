@@ -22,8 +22,8 @@ AI-powered operational intelligence for healthcare using Ultra5G-connected asset
 ---
 
 <p align="center">
-  <img src="./assets/screenshots/dashboard-hero.png" width="100%" alt="TracKWheel AI Dashboard" />
-</p>
+  <img width="1344" height="756" alt="image" src="https://github.com/user-attachments/assets/d1680a96-e7ec-4858-a67b-ff72ad8e167e" />
+
 
 <p align="center">
   <em>
