@@ -4,7 +4,7 @@ import { ArrowRight, Check, CheckCheck, Clock3, Loader2, PackageCheck, UserRound
 
 import { Badge } from "@/components/ui/badge";
 import { Button } from "@/components/ui/button";
-import { cn } from "@/lib/utils";
+import { cn, timeAgo } from "@/lib/utils";
 import type { Task, TaskStatus } from "@/lib/types";
 
 const STEPS: Array<{ id: TaskStatus; label: string }> = [
@@ -33,12 +33,31 @@ export function TaskCard({
   const index = STEPS.findIndex((s) => s.id === task.status);
   const active = task.status !== "cancelled";
 
+  // Transition trail: every timestamp comes from the backend task, and an
+  // entry renders only when the timestamp exists (timeAgo takes a string).
+  const transitions: Array<{ label: string; at: string | null }> = [
+    { label: "Created", at: task.created_at },
+    { label: "Assigned", at: task.assigned_at },
+    { label: "Accepted", at: task.accepted_at },
+    { label: "Done", at: task.completed_at },
+  ];
+
   return (
     <article className="animate-rise rounded-xl border border-line bg-white p-4">
       <div className="flex items-start justify-between gap-2">
         <div className="flex flex-wrap items-center gap-2">
           <Badge tone={PRIORITY_TONE[task.priority] ?? "neutral"}>{task.priority}</Badge>
-          <Badge tone={task.status === "completed" ? "healthy" : task.status === "accepted" ? "brand" : "neutral"}>
+          <Badge
+            tone={
+              task.status === "completed"
+                ? "healthy"
+                : task.status === "accepted"
+                  ? "brand"
+                  : task.status === "cancelled"
+                    ? "critical"
+                    : "neutral"
+            }
+          >
             {task.status}
           </Badge>
           <span className="num text-[10px] text-ink-muted">{task.id}</span>
@@ -92,7 +111,17 @@ export function TaskCard({
         })}
       </ol>
 
-      {onAdvance ? (
+      <div className="mt-2 flex flex-wrap gap-x-3 gap-y-1 text-[10px] text-ink-muted">
+        {transitions.map((entry) =>
+          entry.at ? (
+            <span key={entry.label}>
+              {entry.label} {timeAgo(entry.at)}
+            </span>
+          ) : null,
+        )}
+      </div>
+
+      {onAdvance && task.status !== "cancelled" ? (
         <div className="mt-3 flex items-center justify-between gap-2 border-t border-line/70 pt-3">
           <p className="text-[10px] text-ink-muted">
             {task.recommendation_id ? `AI plan ${task.recommendation_id}` : "Manual dispatch"}
