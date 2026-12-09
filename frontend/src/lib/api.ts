@@ -38,10 +38,13 @@ export const api = {
   reset: () => request<DashboardState>("/api/demo/reset", { method: "POST" }),
   network: (profile: string) =>
     request<NetworkTelemetry>(`/api/demo/network/${profile}`, { method: "POST" }),
-  createTask: (recommendationId: string, assignedTo: string) =>
+  createTask: (recommendationId: string, assignedTo?: string) =>
     request<Task>("/api/tasks", {
       method: "POST",
-      body: JSON.stringify({ recommendation_id: recommendationId, assigned_to: assignedTo }),
+      body: JSON.stringify({
+        recommendation_id: recommendationId,
+        ...(assignedTo ? { assigned_to: assignedTo } : {}),
+      }),
     }),
   patchTask: (id: string, status: TaskStatus) =>
     request<Task>(`/api/tasks/${id}`, { method: "PATCH", body: JSON.stringify({ status }) }),

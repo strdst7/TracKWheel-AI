@@ -196,4 +196,4 @@ export interface DashboardState {
   generated_at: string;
 }
 
-export type Mode = "live" | "demo";
+export type Mode = "live" | "offline";
