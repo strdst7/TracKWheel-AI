@@ -21,6 +21,10 @@ Predict shortages before they happen and coordinate the action that prevents the
 - ✓ 5G / LTE / Wi-Fi telemetry profiles with latency and reliability
 - ✓ Digital twin with zone-level risk colours
 - ✓ Offline fallback so the demo survives a dead API
+- ✓ Wheelchair-only domain model across Ward A, Ward B, Ward C and the Emergency Department — Validated in Phase 1
+- ✓ Live wheelchair ledger: one record per unit, per-zone counts derived (available / in use / in transit / cleaning / maintenance) and reconciled on every mutation — Validated in Phase 1
+- ✓ Availability dashboard and per-unit inventory registry (58 units, zone/state filters) fed by the live API and WebSocket push — Validated in Phase 1
+- ✓ Scope-lock artifact documenting the problem, users, demo story, architecture and team roles (`docs/scope-lock.md`) — Validated in Phase 1
 
 ### Active
 

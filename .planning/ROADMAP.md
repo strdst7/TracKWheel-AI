@@ -42,7 +42,7 @@ TrackWise AI is rebuilt lean for AI NXT 2026. Eight phases take it from a locked
 - Integer phases (1, 2, 3): Planned milestone work
 - Decimal phases (2.1, 2.2): Urgent insertions (marked with INSERTED)
 
-- [ ] **Phase 1: Scope Lock & Live Wheelchair Visibility** - Lock the one-problem story and stand up a live wheelchair ledger across four zones
+- [x] **Phase 1: Scope Lock & Live Wheelchair Visibility** - Lock the one-problem story and stand up a live wheelchair ledger across four zones (completed 2026-12-09)
 - [ ] **Phase 2: AI Prediction Engine** - Real expected demand, risk score and confidence from the backend model
 - [ ] **Phase 3: Recommendation Engine** - Turn risk into a safe, specific transfer with expected impact
 - [ ] **Phase 4: Workforce Action** - Close the loop: task created, assigned, completed, stock reconciled exactly once
@@ -163,7 +163,7 @@ Phases execute in numeric order: 1 → 2 → 3 → 4 → 5 → 6 → 7 → 8
 
 | Phase | Plans Complete | Status | Completed |
 |-------|----------------|--------|-----------|
-| 1. Scope Lock & Live Wheelchair Visibility | 2/4 | In Progress|  |
+| 1. Scope Lock & Live Wheelchair Visibility | 4/4 | Complete    | 2026-12-09 |
 | 2. AI Prediction Engine | 0/TBD | Not started | - |
 | 3. Recommendation Engine | 0/TBD | Not started | - |
 | 4. Workforce Action | 0/TBD | Not started | - |
