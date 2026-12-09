@@ -2,16 +2,16 @@
 gsd_state_version: 1.0
 milestone: v1.0
 milestone_name: milestone
-status: executing
-stopped_at: Completed 02-02-PLAN.md
-last_updated: "2026-12-09T09:30:18.074Z"
+status: verifying
+stopped_at: Completed 02-03-PLAN.md
+last_updated: "2026-12-09T10:15:49.213Z"
 last_activity: 2026-12-09
 progress:
   total_phases: 8
-  completed_phases: 1
+  completed_phases: 2
   total_plans: 7
-  completed_plans: 6
-  percent: 86
+  completed_plans: 7
+  percent: 100
 ---
 
 # Project State
@@ -27,10 +27,10 @@ See: .planning/PROJECT.md (updated 2026-12-08)
 
 Phase: 2 (AI Prediction Engine) — EXECUTING
 Plan: 3 of 3
-Status: Ready to execute
+Status: Phase complete — ready for verification
 Last activity: 2026-12-09
 
-Progress: [█████████░] 86%
+Progress: [██████████] 100%
 
 ## Performance Metrics
 
@@ -59,6 +59,7 @@ Progress: [█████████░] 86%
 | Phase 01 P04 | 8min | 3 tasks | 4 files |
 | Phase 02 P01 | 5min | 3 tasks | 5 files |
 | Phase 02 P02 | 42min | 3 tasks | 4 files |
+| Phase 02 P03 | 26min | 3 tasks | 8 files |
 
 ## Accumulated Context
 
@@ -88,6 +89,9 @@ Recent decisions affecting current work:
 - [Phase 02]: History is read once per _compute/predict from the event log and shared by every cell and donor
 - [Phase 02]: Expected demand is floored at the catalogue baseline so consuming a unit can never lower risk
 - [Phase 02]: The artifact-backed test skips only when the shipped model cannot be deserialized on the host (xgboost needs libomp)
+- [Phase 02]: Offline mode replays the cached snapshot instead of recomputing numbers, so the browser never mirrors the domain engine — frontend/src/lib/domain.ts is now metadata only; the backend owns all domain maths
+- [Phase 02]: The snapshot cache lives under trackwise:last-state and is written on every live state assignment — init, WebSocket frames, refresh and mutation responses all keep the offline replay current
+- [Phase 02]: api.createTask omits assigned_to so the backend seeder assigns the technician — The frontend TECHNICIANS list was removed with the client domain engine
 
 ### Pending Todos
 
@@ -113,6 +117,6 @@ None yet.
 
 ## Session Continuity
 
-Last session: 2026-12-09T09:30:16.544Z
-Stopped at: Completed 02-02-PLAN.md
+Last session: 2026-12-09T10:15:49.129Z
+Stopped at: Completed 02-03-PLAN.md
 Resume file: None

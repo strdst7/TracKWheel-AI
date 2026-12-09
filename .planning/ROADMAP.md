@@ -43,7 +43,7 @@ TrackWise AI is rebuilt lean for AI NXT 2026. Eight phases take it from a locked
 - Decimal phases (2.1, 2.2): Urgent insertions (marked with INSERTED)
 
 - [x] **Phase 1: Scope Lock & Live Wheelchair Visibility** - Lock the one-problem story and stand up a live wheelchair ledger across four zones (completed 2026-12-09)
-- [ ] **Phase 2: AI Prediction Engine** - Real expected demand, risk score and confidence from the backend model
+- [x] **Phase 2: AI Prediction Engine** - Real expected demand, risk score and confidence from the backend model (completed 2026-12-09)
 - [ ] **Phase 3: Recommendation Engine** - Turn risk into a safe, specific transfer with expected impact
 - [ ] **Phase 4: Workforce Action** - Close the loop: task created, assigned, completed, stock reconciled exactly once
 - [ ] **Phase 5: Digital Twin & Experience** - Five views and a risk-coloured twin from one projection
@@ -86,7 +86,7 @@ Plans:
 Plans:
 - [x] 02-01-PLAN.md — AI contracts and demand history: risk explanation, forecast/risk confidence, event-derived history windows, golden-value tests
 - [x] 02-02-PLAN.md — Engine and API wiring: history into the forecast, enriched risk cells and predict contract, artifact-backed model proof
-- [ ] 02-03-PLAN.md — Frontend risk board from the backend snapshot and removal of the client-side domain engine
+- [x] 02-03-PLAN.md — Frontend risk board from the backend snapshot and removal of the client-side domain engine
 
 Wave structure: Wave 1 → 02-01 · Wave 2 → 02-02 *(blocked on Wave 1)* · Wave 3 → 02-03 *(blocked on Waves 1–2)*
 
@@ -171,7 +171,7 @@ Phases execute in numeric order: 1 → 2 → 3 → 4 → 5 → 6 → 7 → 8
 | Phase | Plans Complete | Status | Completed |
 |-------|----------------|--------|-----------|
 | 1. Scope Lock & Live Wheelchair Visibility | 4/4 | Complete    | 2026-12-09 |
-| 2. AI Prediction Engine | 2/3 | In Progress|  |
+| 2. AI Prediction Engine | 3/3 | Complete   | 2026-12-09 |
 | 3. Recommendation Engine | 0/TBD | Not started | - |
 | 4. Workforce Action | 0/TBD | Not started | - |
 | 5. Digital Twin & Experience | 0/TBD | Not started | - |
