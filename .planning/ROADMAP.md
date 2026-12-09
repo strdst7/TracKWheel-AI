@@ -81,7 +81,14 @@ Plans:
   3. A confidence value accompanies the forecast and risk.
   4. The risk explanation answers "why is the risk 91%?" in plain language.
   5. Golden values come from the model: 8 available with 15 expected demand yields ~91 risk, and 12 available yields ~11; no domain math is re-implemented in the client.
-**Plans**: TBD
+**Plans**: 3 plans
+
+Plans:
+- [ ] 02-01-PLAN.md — AI contracts and demand history: risk explanation, forecast/risk confidence, event-derived history windows, golden-value tests
+- [ ] 02-02-PLAN.md — Engine and API wiring: history into the forecast, enriched risk cells and predict contract, artifact-backed model proof
+- [ ] 02-03-PLAN.md — Frontend risk board from the backend snapshot and removal of the client-side domain engine
+
+Wave structure: Wave 1 → 02-01 · Wave 2 → 02-02 *(blocked on Wave 1)* · Wave 3 → 02-03 *(blocked on Waves 1–2)*
 
 ### Phase 3: Recommendation Engine
 **Goal**: Turn AI into action: a safe redistribution recommendation with a projected impact.
@@ -164,7 +171,7 @@ Phases execute in numeric order: 1 → 2 → 3 → 4 → 5 → 6 → 7 → 8
 | Phase | Plans Complete | Status | Completed |
 |-------|----------------|--------|-----------|
 | 1. Scope Lock & Live Wheelchair Visibility | 4/4 | Complete    | 2026-12-09 |
-| 2. AI Prediction Engine | 0/TBD | Not started | - |
+| 2. AI Prediction Engine | 0/3 | Ready to execute | - |
 | 3. Recommendation Engine | 0/TBD | Not started | - |
 | 4. Workforce Action | 0/TBD | Not started | - |
 | 5. Digital Twin & Experience | 0/TBD | Not started | - |
