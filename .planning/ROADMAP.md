@@ -124,7 +124,11 @@ Cross-cutting constraints:
   3. The Workforce view shows open tasks, task status and assignment state.
   4. Completing the Ward B task reconciles inventory and drops risk.
   5. Every task change is pushed live to connected views.
-**Plans**: TBD
+**Plans**: 2 plans
+
+Plans:
+- [ ] 04-01-PLAN.md — Workforce loop proof: honest assignment, timestamped lifecycle, exactly-once completion, Ward B arc and WS push
+- [ ] 04-02-PLAN.md — Workforce view and dispatch: live task board, task card timestamps, dispatch from recommendation, dashboard panel
 
 ### Phase 5: Digital Twin & Experience
 **Goal**: Show the problem visually: a zone map coloured green / orange / red from the same projection the API serves, with the full five-view experience.
@@ -185,7 +189,7 @@ Phases execute in numeric order: 1 → 2 → 3 → 4 → 5 → 6 → 7 → 8
 | 1. Scope Lock & Live Wheelchair Visibility | 4/4 | Complete    | 2026-12-09 |
 | 2. AI Prediction Engine | 3/3 | Complete   | 2026-12-09 |
 | 3. Recommendation Engine | 3/3 | Complete    | 2026-12-09 |
-| 4. Workforce Action | 0/TBD | Not started | - |
+| 4. Workforce Action | 0/2 | Ready to execute | - |
 | 5. Digital Twin & Experience | 0/TBD | Not started | - |
 | 6. Real-Time Connectivity & Ultra5G Validation | 0/TBD | Not started | - |
 | 7. Demo Hardening | 0/TBD | Not started | - |
