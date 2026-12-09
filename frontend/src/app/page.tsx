@@ -4,6 +4,7 @@ import { Accessibility, Building2, ClipboardList, Clock, Radio, Sparkles, type L
 
 import { EventFeed } from "@/components/event-feed";
 import { PageHeader } from "@/components/page-header";
+import { RecommendationCard } from "@/components/recommendation-card";
 import { RiskBoard } from "@/components/risk-board";
 import { Badge } from "@/components/ui/badge";
 import { Card, CardBody, CardHeader } from "@/components/ui/card";
@@ -112,11 +113,15 @@ export default function DashboardPage() {
           </Card>
 
           <div className="grid gap-4 sm:grid-cols-2">
-            <Placeholder
-              icon={Sparkles}
-              title="AI recommendations"
-              message="No recommendations yet. Arrives in Phase 3."
-            />
+            {state.recommendations.length > 0 ? (
+              <RecommendationCard rec={state.recommendations[0]} compact />
+            ) : (
+              <Placeholder
+                icon={Sparkles}
+                title="AI recommendations"
+                message="No open recommendations. Trigger the Ward B surge to see the AI plan."
+              />
+            )}
             <Placeholder icon={ClipboardList} title="Workforce tasks" message="No workforce tasks yet. Arrives in Phase 4." />
             <Placeholder icon={Building2} title="Digital twin" message="Twin view arrives in Phase 5." />
           </div>
