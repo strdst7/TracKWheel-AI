@@ -33,9 +33,9 @@ Patient surge → Demand spike → AI risk analysis → Recommendation
 ### Recommendations
 
 - [ ] **REC-01**: Generate recommendation title
-- [ ] **REC-02**: Generate transfer quantity
-- [ ] **REC-03**: Generate projected impact
-- [ ] **REC-04**: Generate confidence score
+- [x] **REC-02**: Generate transfer quantity
+- [x] **REC-03**: Generate projected impact
+- [x] **REC-04**: Generate confidence score
 
 ### Workforce
 
@@ -172,9 +172,9 @@ Which phases cover which requirements. Full mapping in [`docs/requirements-trace
 | AI-03 | Phase 2 | Complete |
 | AI-04 | Phase 2 | Complete |
 | REC-01 | Phase 3 | Pending |
-| REC-02 | Phase 3 | Pending |
-| REC-03 | Phase 3 | Pending |
-| REC-04 | Phase 3 | Pending |
+| REC-02 | Phase 3 | Complete |
+| REC-03 | Phase 3 | Complete |
+| REC-04 | Phase 3 | Complete |
 | UX-03 | Phase 3 | Pending |
 | WF-01 | Phase 4 | Pending |
 | WF-02 | Phase 4 | Pending |

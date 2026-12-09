@@ -3,15 +3,15 @@ gsd_state_version: 1.0
 milestone: v1.0
 milestone_name: milestone
 status: executing
-stopped_at: Completed 02-03-PLAN.md
-last_updated: "2026-12-09T11:48:46.747Z"
-last_activity: 2026-12-09 -- Phase 3 planning complete
+stopped_at: Completed 03-01-PLAN.md
+last_updated: "2026-12-09T13:07:29.261Z"
+last_activity: 2026-12-09
 progress:
   total_phases: 8
   completed_phases: 2
   total_plans: 10
-  completed_plans: 7
-  percent: 70
+  completed_plans: 8
+  percent: 80
 ---
 
 # Project State
@@ -21,16 +21,16 @@ progress:
 See: .planning/PROJECT.md (updated 2026-12-08)
 
 **Core value:** Predict shortages before they happen and coordinate the action that prevents them, so no patient waits while staff search for equipment the hospital already owns.
-**Current focus:** Phase 2 — AI Prediction Engine
+**Current focus:** Phase 3 — Recommendation Engine
 
 ## Current Position
 
-Phase: 3
-Plan: Not started
+Phase: 3 (Recommendation Engine) — EXECUTING
+Plan: 2 of 3
 Status: Ready to execute
-Last activity: 2026-12-09 -- Phase 3 planning complete
+Last activity: 2026-12-09
 
-Progress: [██████████] 100%
+Progress: [████████░░] 80%
 
 ## Performance Metrics
 
@@ -61,6 +61,7 @@ Progress: [██████████] 100%
 | Phase 02 P01 | 5min | 3 tasks | 5 files |
 | Phase 02 P02 | 42min | 3 tasks | 4 files |
 | Phase 02 P03 | 26min | 3 tasks | 8 files |
+| Phase 03 P01 | 7min | 3 tasks | 2 files |
 
 ## Accumulated Context
 
@@ -93,6 +94,9 @@ Recent decisions affecting current work:
 - [Phase 02]: Offline mode replays the cached snapshot instead of recomputing numbers, so the browser never mirrors the domain engine — frontend/src/lib/domain.ts is now metadata only; the backend owns all domain maths
 - [Phase 02]: The snapshot cache lives under trackwise:last-state and is written on every live state assignment — init, WebSocket frames, refresh and mutation responses all keep the offline replay current
 - [Phase 02]: api.createTask omits assigned_to so the backend seeder assigns the technician — The frontend TECHNICIANS list was removed with the client domain engine
+- [Phase 03]: MAX_DONOR_RISK_AFTER = 45.0 reuses the engine's plan-opening gate so a donor can never become the next shortage in the same refresh
+- [Phase 03]: Donor candidates rank by target risk after, then donor risk after, then surplus, keeping selection deterministic
+- [Phase 03]: The plan's donor-risk assertion was inverted; the test now asserts after >= before (monotonic) with a hard <= MAX_DONOR_RISK_AFTER bound
 
 ### Pending Todos
 
@@ -118,6 +122,6 @@ None yet.
 
 ## Session Continuity
 
-Last session: 2026-12-09T10:15:49.129Z
-Stopped at: Completed 02-03-PLAN.md
+Last session: 2026-12-09T13:07:29.220Z
+Stopped at: Completed 03-01-PLAN.md
 Resume file: None
