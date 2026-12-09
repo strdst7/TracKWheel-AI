@@ -127,7 +127,7 @@ Cross-cutting constraints:
 **Plans**: 2 plans
 
 Plans:
-- [ ] 04-01-PLAN.md — Workforce loop proof: honest assignment, timestamped lifecycle, exactly-once completion, Ward B arc and WS push
+- [x] 04-01-PLAN.md — Workforce loop proof: honest assignment, timestamped lifecycle, exactly-once completion, Ward B arc and WS push
 - [ ] 04-02-PLAN.md — Workforce view and dispatch: live task board, task card timestamps, dispatch from recommendation, dashboard panel
 
 ### Phase 5: Digital Twin & Experience

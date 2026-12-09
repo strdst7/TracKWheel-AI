@@ -39,9 +39,9 @@ Patient surge → Demand spike → AI risk analysis → Recommendation
 
 ### Workforce
 
-- [ ] **WF-01**: Create tasks from recommendations
-- [ ] **WF-02**: Assign workforce tasks
-- [ ] **WF-03**: Task lifecycle supports created → assigned → accepted → completed
+- [x] **WF-01**: Create tasks from recommendations
+- [x] **WF-02**: Assign workforce tasks
+- [x] **WF-03**: Task lifecycle supports created → assigned → accepted → completed
 
 ### Network / 5G
 
@@ -176,9 +176,9 @@ Which phases cover which requirements. Full mapping in [`docs/requirements-trace
 | REC-03 | Phase 3 | Complete |
 | REC-04 | Phase 3 | Complete |
 | UX-03 | Phase 3 | Complete |
-| WF-01 | Phase 4 | Pending |
-| WF-02 | Phase 4 | Pending |
-| WF-03 | Phase 4 | Pending |
+| WF-01 | Phase 4 | Complete |
+| WF-02 | Phase 4 | Complete |
+| WF-03 | Phase 4 | Complete |
 | UX-04 | Phase 4 | Pending |
 | UX-05 | Phase 5 | Pending |
 | UX-06 | Phase 5 | Pending |

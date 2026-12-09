@@ -4,14 +4,14 @@ milestone: v1.0
 milestone_name: milestone
 status: executing
 stopped_at: Completed 03-03-PLAN.md
-last_updated: "2026-12-09T17:20:11.352Z"
-last_activity: 2026-12-09 -- Phase 4 planning complete
+last_updated: "2026-12-09T17:40:44.915Z"
+last_activity: 2026-12-09
 progress:
   total_phases: 8
   completed_phases: 3
   total_plans: 12
-  completed_plans: 10
-  percent: 83
+  completed_plans: 11
+  percent: 92
 ---
 
 # Project State
@@ -21,16 +21,16 @@ progress:
 See: .planning/PROJECT.md (updated 2026-12-08)
 
 **Core value:** Predict shortages before they happen and coordinate the action that prevents them, so no patient waits while staff search for equipment the hospital already owns.
-**Current focus:** Phase 3 — Recommendation Engine
+**Current focus:** Phase 4 — Workforce Action
 
 ## Current Position
 
-Phase: 4
-Plan: Not started
+Phase: 4 (Workforce Action) — EXECUTING
+Plan: 2 of 2
 Status: Ready to execute
-Last activity: 2026-12-09 -- Phase 4 planning complete
+Last activity: 2026-12-09
 
-Progress: [██████████] 100%
+Progress: [█████████░] 92%
 
 ## Performance Metrics
 
@@ -66,6 +66,7 @@ Progress: [██████████] 100%
 | Phase 03 P01 | 7min | 3 tasks | 2 files |
 | Phase 03 P02 | 8min | 3 tasks | 5 files |
 | Phase 03 P03 | 10min | 2 tasks | 4 files |
+| Phase 04 P01 | 4min | 3 tasks | 2 files |
 
 ## Accumulated Context
 
@@ -107,6 +108,8 @@ Recent decisions affecting current work:
 - [Phase 03]: The Recommendations view and dashboard card render only API-provided numbers; the browser never computes risk
 - [Phase 03]: Offline mode is a labelled read-only replay of the cached snapshot with no mutation controls
 - [Phase 03]: History rendering is capped at 3 rows and plan text renders as React text nodes
+- [Phase 04]: created tasks carry no assignee and no assigned_at; the technician is chosen only on the real assigned transition
+- [Phase 04]: The WS test is parametrized with id 'websocket' so the plan's -k websocket verify selects it while the function keeps its required name
 
 ### Pending Todos
 
@@ -132,6 +135,6 @@ None yet.
 
 ## Session Continuity
 
-Last session: 2026-12-09T13:48:28.407Z
+Last session: 2026-12-09T17:37:23.898Z
 Stopped at: Completed 03-03-PLAN.md
 Resume file: None
