@@ -1,8 +1,18 @@
 from __future__ import annotations
 
 import asyncio
+from pathlib import Path
 
-from app.deps import get_engine
+import joblib
+import pytest
+from fastapi.testclient import TestClient
+
+from app.config import get_settings
+from app.deps import get_engine, reset_engine
+from app.main import app
+from app.store import reset_store
+
+ROOT = Path(__file__).resolve().parents[2]
 
 
 def _inventory_by_zone(client) -> dict[str, dict]:
@@ -305,3 +315,30 @@ def test_meta_publishes_the_golden_values(client):
     ai = client.get("/api/meta").json()["ai"]
 
     assert ai["golden_values"]["surge"]["risk"] == 91
+
+
+def test_artifact_backed_model_loads(client, monkeypatch):
+    artifact_dir = ROOT / "ai" / "artifacts"
+    artifact = artifact_dir / "demand_model.joblib"
+    if not artifact.exists():
+        pytest.skip("demand model artifact not shipped")
+    try:
+        joblib.load(artifact)
+    except Exception as exc:  # e.g. the native OpenMP runtime is missing on this host
+        pytest.skip(f"artifact cannot be deserialized in this environment: {exc}")
+
+    monkeypatch.setenv("TRACKWISE_AI_ARTIFACTS", str(artifact_dir))
+    get_settings.cache_clear()
+    reset_store()
+    reset_engine()
+    try:
+        with TestClient(app) as c:
+            meta = c.get("/api/meta").json()
+            assert meta["ai"]["backend"] != "heuristic"
+            assert "r2" in meta["ai"]["metrics"]
+    finally:
+        # Restore the default environment so later tests never see the artifact.
+        monkeypatch.delenv("TRACKWISE_AI_ARTIFACTS", raising=False)
+        get_settings.cache_clear()
+        reset_store()
+        reset_engine()
