@@ -10,11 +10,16 @@ __pycache__/
 node_modules/
 .next/
 out/
+build/
 npm-debug.log*
 yarn-error.log*
+*.tsbuildinfo
+next-env.d.ts
 
 # --- env / secrets ----------------------------------------------------------
 .env
+.env.*
+!.env.example
 .env.local
 
 # --- data -------------------------------------------------------------------
