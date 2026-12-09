@@ -45,7 +45,7 @@ TrackWise AI is rebuilt lean for AI NXT 2026. Eight phases take it from a locked
 - [x] **Phase 1: Scope Lock & Live Wheelchair Visibility** - Lock the one-problem story and stand up a live wheelchair ledger across four zones (completed 2026-12-09)
 - [x] **Phase 2: AI Prediction Engine** - Real expected demand, risk score and confidence from the backend model (completed 2026-12-09)
 - [x] **Phase 3: Recommendation Engine** - Turn risk into a safe, specific transfer with expected impact (completed 2026-12-09)
-- [ ] **Phase 4: Workforce Action** - Close the loop: task created, assigned, completed, stock reconciled exactly once
+- [x] **Phase 4: Workforce Action** - Close the loop: task created, assigned, completed, stock reconciled exactly once (completed 2026-12-09)
 - [ ] **Phase 5: Digital Twin & Experience** - Five views and a risk-coloured twin from one projection
 - [ ] **Phase 6: Real-Time Connectivity & Ultra5G Validation** - Validate the 5G data path, device density and mobile workforce
 - [ ] **Phase 7: Demo Hardening** - Ward B and ED scenarios, atomic reset and generated numbers
@@ -128,7 +128,7 @@ Cross-cutting constraints:
 
 Plans:
 - [x] 04-01-PLAN.md — Workforce loop proof: honest assignment, timestamped lifecycle, exactly-once completion, Ward B arc and WS push
-- [ ] 04-02-PLAN.md — Workforce view and dispatch: live task board, task card timestamps, dispatch from recommendation, dashboard panel
+- [x] 04-02-PLAN.md — Workforce view and dispatch: live task board, task card timestamps, dispatch from recommendation, dashboard panel
 
 ### Phase 5: Digital Twin & Experience
 **Goal**: Show the problem visually: a zone map coloured green / orange / red from the same projection the API serves, with the full five-view experience.
@@ -189,7 +189,7 @@ Phases execute in numeric order: 1 → 2 → 3 → 4 → 5 → 6 → 7 → 8
 | 1. Scope Lock & Live Wheelchair Visibility | 4/4 | Complete    | 2026-12-09 |
 | 2. AI Prediction Engine | 3/3 | Complete   | 2026-12-09 |
 | 3. Recommendation Engine | 3/3 | Complete    | 2026-12-09 |
-| 4. Workforce Action | 0/2 | Ready to execute | - |
+| 4. Workforce Action | 2/2 | Complete   | 2026-12-09 |
 | 5. Digital Twin & Experience | 0/TBD | Not started | - |
 | 6. Real-Time Connectivity & Ultra5G Validation | 0/TBD | Not started | - |
 | 7. Demo Hardening | 0/TBD | Not started | - |
