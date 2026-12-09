@@ -43,6 +43,7 @@ class RiskBreakdown:
     shortage: int
     confidence: float
     time_to_stockout_hours: float | None
+    explanation: str
     drivers: list[str] = field(default_factory=list)
 
     def as_dict(self) -> dict:
@@ -59,6 +60,7 @@ class RiskBreakdown:
                 if self.time_to_stockout_hours is not None
                 else None
             ),
+            "explanation": self.explanation,
             "drivers": list(self.drivers),
         }
 
@@ -77,6 +79,8 @@ class RiskEngine:
         freshness_minutes: float = 2.0,
         history_days: int = 90,
         demand_source: str = "model",
+        observed_consumption_2h: int | None = None,
+        baseline_demand_2h: int | None = None,
     ) -> RiskBreakdown:
         demand = max(int(expected_demand), 1)
         coverage = max(available, 0) / demand
@@ -102,6 +106,22 @@ class RiskEngine:
         per_hour = demand / 2.0
         time_to_stockout = (available / per_hour) if per_hour > 0 else None
 
+        # The explanation answers "why is the risk 91%?" from the same quantities
+        # the curve uses, so it can never drift from the number it explains.
+        clauses = [
+            f"Risk {score:.0f}%: {available} available against {demand} expected "
+            f"in the next 2h ({coverage:.0%} coverage)"
+        ]
+        if shortage:
+            clauses.append(f"{shortage} units short of demand")
+        if occupancy_ratio >= 0.88:
+            clauses.append(f"occupancy at {occupancy_ratio:.0%} is above the 88% surge threshold")
+        if velocity_ratio >= 1.25:
+            clauses.append(f"consumption running {velocity_ratio - 1:+.0%} above baseline")
+        if time_to_stockout is not None and time_to_stockout < 4:
+            clauses.append(f"projected stock-out in ~{time_to_stockout:.1f}h")
+        explanation = ". ".join(clauses) + "."
+
         drivers: list[str] = []
         if shortage:
             drivers.append(
@@ -118,6 +138,8 @@ class RiskEngine:
             drivers.append(f"Projected stock-out in ~{time_to_stockout:.1f}h at current draw")
         if freshness_minutes > 12:
             drivers.append(f"Last RFID read {freshness_minutes:.0f} min ago — confidence reduced")
+        if observed_consumption_2h is not None and baseline_demand_2h:
+            drivers.append(f"2h consumption {observed_consumption_2h} vs {baseline_demand_2h} baseline")
 
         return RiskBreakdown(
             score=score,
@@ -128,6 +150,7 @@ class RiskEngine:
             shortage=shortage,
             confidence=confidence,
             time_to_stockout_hours=time_to_stockout,
+            explanation=explanation,
             drivers=drivers,
         )
 

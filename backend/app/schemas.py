@@ -59,9 +59,12 @@ class RiskCell(BaseModel):
     coverage: float
     shortage: int
     confidence: float
+    forecast_confidence: float = 0.0
     time_to_stockout_hours: float | None = None
     velocity_ratio: float = 1.0
     demand_source: str = "model"
+    explanation: str = ""
+    contributions: list[str] = Field(default_factory=list)
     drivers: list[str] = Field(default_factory=list)
     computed_at: datetime = Field(default_factory=utcnow)
 
@@ -248,8 +251,8 @@ class ScanEvent(BaseModel):
 class PredictRequest(BaseModel):
     category_id: str
     location_id: str
-    arrivals_2h: float | None = None
-    occupancy_ratio: float | None = None
+    arrivals_2h: float | None = Field(default=None, ge=0, le=500)
+    occupancy_ratio: float | None = Field(default=None, ge=0, le=1.2)
 
 
 class PredictResponse(BaseModel):
@@ -262,5 +265,5 @@ class PredictResponse(BaseModel):
 
 class SurgeRequest(BaseModel):
     location_id: str = "ward-b"
-    arrivals_2h: float = 30
+    arrivals_2h: float = Field(default=30, ge=0, le=500)
     label: str = "Patient surge — Ward B"
