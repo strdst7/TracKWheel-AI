@@ -2,6 +2,8 @@
 
 from __future__ import annotations
 
+import pytest
+
 from app.services.seed import TECHNICIANS
 
 
@@ -150,3 +152,34 @@ def test_dispatch_of_a_closed_recommendation_is_rejected(client):
     )
     assert client.post("/api/tasks", json={"recommendation_id": rec["id"]}).status_code == 201
     assert client.post("/api/tasks", json={"recommendation_id": rec["id"]}).status_code == 400
+
+
+# ------------------------------------------------------------------- live push
+
+
+@pytest.mark.parametrize("endpoint", ["/ws"], ids=["websocket"])
+def test_ws_pushes_task_changes(client, endpoint):
+    with client.websocket_connect(endpoint) as ws:
+        assert ws.receive_json()["type"] == "state"
+
+        surge = client.post(
+            "/api/demo/surge", json={"location_id": "ward-b", "arrivals_2h": 30}
+        ).json()
+        rec = next(r for r in surge["recommendations"] if r["target_location_id"] == "ward-b")
+        assert ws.receive_json()["type"] == "state"  # drain the surge frame
+
+        task = client.post(
+            "/api/tasks",
+            json={"recommendation_id": rec["id"], "assigned_to": "Nur Aisyah Rahman"},
+        ).json()
+        frame = ws.receive_json()
+        assert frame["type"] == "state"
+        pushed = next(t for t in frame["data"]["tasks"] if t["id"] == task["id"])
+        assert pushed["status"] == "assigned"
+
+        client.patch(f"/api/tasks/{task['id']}", json={"status": "accepted"})
+        frame = ws.receive_json()
+        assert frame["type"] == "state"
+        pushed = next(t for t in frame["data"]["tasks"] if t["id"] == task["id"])
+        assert pushed["status"] == "accepted"
+        assert pushed["accepted_at"] is not None
