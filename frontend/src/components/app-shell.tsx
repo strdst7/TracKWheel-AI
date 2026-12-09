@@ -122,7 +122,7 @@ export function AppShell({ children }: { children: React.ReactNode }) {
           <p className="text-[9px] leading-relaxed text-ink-muted/80">
             XGBoost/HGB demand model · calibrated risk curve
             <br />
-            {mode === "live" ? state?.telemetry.edge_node : "local engine fallback"}
+            {mode === "live" ? state?.telemetry.edge_node : "offline snapshot"}
           </p>
         </div>
       </aside>
@@ -173,6 +173,15 @@ export function AppShell({ children }: { children: React.ReactNode }) {
         <main className="mx-auto w-full max-w-[1440px] flex-1 px-4 py-5 sm:px-6">
           {state ? (
             children
+          ) : mode === "offline" ? (
+            <div className="mx-auto max-w-md pt-10">
+              <div className="card p-6">
+                <p className="text-[13px] font-semibold text-ink">Backend unreachable</p>
+                <p className="mt-1 text-[12px] leading-relaxed text-ink-muted">
+                  Start the API (make backend) to get live numbers. Nothing is invented offline.
+                </p>
+              </div>
+            </div>
           ) : (
             <div className="flex h-[60vh] flex-col items-center justify-center gap-3 text-ink-muted">
               <Loader2 className="size-6 animate-spin" />

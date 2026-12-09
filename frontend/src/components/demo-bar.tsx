@@ -40,13 +40,17 @@ export function DemoBar({
             ? "border-green-200 bg-healthy-soft text-green-700"
             : "border-amber-200 bg-warn-soft text-amber-700",
         )}
-        title={mode === "live" ? "Connected to FastAPI" : "Backend unreachable — running the local engine"}
+        title={
+          mode === "live"
+            ? "Connected to FastAPI"
+            : "Backend unreachable - showing the last snapshot"
+        }
       >
         <span className={cn("relative flex size-1.5", connected && "text-green-600")}>
           {connected ? <span className="absolute inline-flex size-full animate-pulse-ring rounded-full bg-healthy" /> : null}
           <span className={cn("relative inline-flex size-1.5 rounded-full", connected ? "bg-healthy" : "bg-warn")} />
         </span>
-        {mode === "live" ? "Live API" : "Local engine"}
+        {mode === "live" ? "Live API" : "Offline snapshot"}
       </span>
 
       <div className="flex items-center overflow-hidden rounded-full border border-line bg-white">
@@ -80,12 +84,12 @@ export function DemoBar({
 
       <div className="ml-auto flex items-center gap-2">
         {surge ? (
-          <Button size="sm" variant="outline" onClick={onReset} disabled={Boolean(busy)}>
+          <Button size="sm" variant="outline" onClick={onReset} disabled={Boolean(busy) || mode !== "live"}>
             {busy === "reset" ? <Loader2 className="size-3.5 animate-spin" /> : <RotateCcw className="size-3.5" />}
             Reset scenario
           </Button>
         ) : (
-          <Button size="sm" variant="brand" onClick={onSurge} disabled={Boolean(busy)}>
+          <Button size="sm" variant="brand" onClick={onSurge} disabled={Boolean(busy) || mode !== "live"}>
             {busy === "surge" ? <Loader2 className="size-3.5 animate-spin" /> : <Zap className="size-3.5" />}
             Trigger Ward B surge
           </Button>
