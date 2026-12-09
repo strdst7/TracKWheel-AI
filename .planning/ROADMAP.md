@@ -104,7 +104,7 @@ Wave structure: Wave 1 → 02-01 · Wave 2 → 02-02 *(blocked on Wave 1)* · Wa
 
 Plans:
 - [x] 03-01-PLAN.md — Safe donor planning core: donor projections, risk-aware selection, refusal and unit proof
-- [ ] 03-02-PLAN.md — Contract, persistence and engine wiring: donor telemetry, Ward B smoke path, refusal and idempotence API tests
+- [x] 03-02-PLAN.md — Contract, persistence and engine wiring: donor telemetry, Ward B smoke path, refusal and idempotence API tests
 - [ ] 03-03-PLAN.md — Recommendations view: contract mirror, donor impact card, store-driven page and dashboard top plan
 
 Wave structure: Wave 1 → 03-01 · Wave 2 → 03-02 *(blocked on Wave 1)* · Wave 3 → 03-03 *(blocked on Waves 1–2)*
@@ -184,7 +184,7 @@ Phases execute in numeric order: 1 → 2 → 3 → 4 → 5 → 6 → 7 → 8
 |-------|----------------|--------|-----------|
 | 1. Scope Lock & Live Wheelchair Visibility | 4/4 | Complete    | 2026-12-09 |
 | 2. AI Prediction Engine | 3/3 | Complete   | 2026-12-09 |
-| 3. Recommendation Engine | 1/3 | In Progress|  |
+| 3. Recommendation Engine | 2/3 | In Progress|  |
 | 4. Workforce Action | 0/TBD | Not started | - |
 | 5. Digital Twin & Experience | 0/TBD | Not started | - |
 | 6. Real-Time Connectivity & Ultra5G Validation | 0/TBD | Not started | - |

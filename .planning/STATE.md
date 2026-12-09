@@ -3,15 +3,15 @@ gsd_state_version: 1.0
 milestone: v1.0
 milestone_name: milestone
 status: executing
-stopped_at: Completed 03-01-PLAN.md
-last_updated: "2026-12-09T13:07:29.261Z"
+stopped_at: Completed 03-02-PLAN.md
+last_updated: "2026-12-09T13:28:37.807Z"
 last_activity: 2026-12-09
 progress:
   total_phases: 8
   completed_phases: 2
   total_plans: 10
-  completed_plans: 8
-  percent: 80
+  completed_plans: 9
+  percent: 90
 ---
 
 # Project State
@@ -26,11 +26,11 @@ See: .planning/PROJECT.md (updated 2026-12-08)
 ## Current Position
 
 Phase: 3 (Recommendation Engine) — EXECUTING
-Plan: 2 of 3
+Plan: 3 of 3
 Status: Ready to execute
 Last activity: 2026-12-09
 
-Progress: [████████░░] 80%
+Progress: [█████████░] 90%
 
 ## Performance Metrics
 
@@ -62,6 +62,7 @@ Progress: [████████░░] 80%
 | Phase 02 P02 | 42min | 3 tasks | 4 files |
 | Phase 02 P03 | 26min | 3 tasks | 8 files |
 | Phase 03 P01 | 7min | 3 tasks | 2 files |
+| Phase 03 P02 | 8min | 3 tasks | 5 files |
 
 ## Accumulated Context
 
@@ -97,6 +98,9 @@ Recent decisions affecting current work:
 - [Phase 03]: MAX_DONOR_RISK_AFTER = 45.0 reuses the engine's plan-opening gate so a donor can never become the next shortage in the same refresh
 - [Phase 03]: Donor candidates rank by target risk after, then donor risk after, then surplus, keeping selection deterministic
 - [Phase 03]: The plan's donor-risk assertion was inverted; the test now asserts after >= before (monotonic) with a hard <= MAX_DONOR_RISK_AFTER bound
+- [Phase 03]: Donor telemetry comes from the same _compute outputs as the target cells, so donor and target risk cannot disagree — One forecast map threaded from _compute through _plan into every Donor; predict unpacks the same demand helper
+- [Phase 03]: The API donor-risk assertion checks after >= before plus the MAX_DONOR_RISK_AFTER bound — The plan's '<=' was inverted: giving units away can only raise donor risk (same correction 03-01 made in its unit test)
+- [Phase 03]: The Ward B smoke path compares plans across arrivals 30 vs 40 — At arrivals 10 the expected demand floors at the 10-unit baseline and the plan correctly disappears, leaving nothing to compare
 
 ### Pending Todos
 
@@ -122,6 +126,6 @@ None yet.
 
 ## Session Continuity
 
-Last session: 2026-12-09T13:07:29.220Z
-Stopped at: Completed 03-01-PLAN.md
+Last session: 2026-12-09T13:28:37.514Z
+Stopped at: Completed 03-02-PLAN.md
 Resume file: None
