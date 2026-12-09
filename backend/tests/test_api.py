@@ -258,3 +258,50 @@ def test_consume_scan_feeds_history_into_the_demand_path(client):
     assert after["score"] > before["score"]
     # The observed draw replaces the catalogue lag, so velocity drops below 1.
     assert after["velocity_ratio"] < before["velocity_ratio"]
+
+
+def test_risk_cells_expose_the_ai_contract(client):
+    state = client.get("/api/facility").json()
+    assert state["risks"]
+    for cell in state["risks"]:
+        assert {
+            "score",
+            "band",
+            "expected_demand",
+            "coverage",
+            "confidence",
+            "forecast_confidence",
+            "explanation",
+            "drivers",
+            "contributions",
+        } <= set(cell)
+        assert 0 <= cell["score"] <= 100
+        assert 0 < cell["confidence"] <= 1
+        assert 0 < cell["forecast_confidence"] <= 1
+        assert cell["explanation"].startswith("Risk ")
+        assert len(cell["contributions"]) >= 1
+
+
+def test_consume_scan_explains_itself_with_history(client):
+    client.post(
+        "/api/events/scan",
+        json={"kind": "rfid", "location_id": "ward-b", "category_id": "wheelchair", "direction": "consume"},
+    )
+
+    assert "2h consumption 1 vs 10 baseline" in _ward_b_cell(client)["explanation"]
+
+
+def test_predict_exposes_both_confidences_and_explanation(client):
+    body = client.post(
+        "/api/predict", json={"category_id": "wheelchair", "location_id": "ward-b"}
+    ).json()
+
+    assert 0 < body["forecast"]["confidence"] <= 1
+    assert 0 < body["risk"]["confidence"] <= 1
+    assert body["risk"]["explanation"].startswith("Risk ")
+
+
+def test_meta_publishes_the_golden_values(client):
+    ai = client.get("/api/meta").json()["ai"]
+
+    assert ai["golden_values"]["surge"]["risk"] == 91

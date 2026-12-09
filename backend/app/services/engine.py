@@ -170,6 +170,8 @@ class OpsEngine:
             cat = CATEGORY_BY_ID[item.category_id]
             expected, forecast, occupancy = self._demand_for(item, history)
             freshness = max(0.0, (now - item.last_scan_at).total_seconds() / 60.0)
+            hist = history.get(item.location_id)
+            has_history = bool(hist and hist.samples)
             breakdown = RiskEngine.score(
                 cat,
                 item.available,
@@ -178,6 +180,8 @@ class OpsEngine:
                 velocity_ratio=forecast.velocity_ratio,
                 freshness_minutes=freshness,
                 demand_source="model" if forecast.backend != "heuristic" else "baseline",
+                observed_consumption_2h=(hist.last_2h if has_history else None),
+                baseline_demand_2h=item.baseline_demand,
             )
             key = item.key
             demand[key] = expected
@@ -195,6 +199,7 @@ class OpsEngine:
                     coverage=round(breakdown.coverage, 3),
                     shortage=breakdown.shortage,
                     confidence=breakdown.confidence,
+                    forecast_confidence=forecast.confidence,
                     time_to_stockout_hours=(
                         round(breakdown.time_to_stockout_hours, 1)
                         if breakdown.time_to_stockout_hours is not None
@@ -202,6 +207,8 @@ class OpsEngine:
                     ),
                     velocity_ratio=round(forecast.velocity_ratio, 2),
                     demand_source="model" if forecast.backend != "heuristic" else "baseline",
+                    explanation=breakdown.explanation,
+                    contributions=list(forecast.contributions),
                     drivers=breakdown.drivers,
                     computed_at=now,
                 )
@@ -855,12 +862,16 @@ class OpsEngine:
             occupancy_ratio=request.occupancy_ratio,
             arrivals_2h=request.arrivals_2h,
         )
+        hist = history.get(item.location_id)
+        has_history = bool(hist and hist.samples)
         breakdown = RiskEngine.score(
             cat,
             item.available,
             expected,
             occupancy_ratio=occupancy,
             velocity_ratio=forecast.velocity_ratio,
+            observed_consumption_2h=(hist.last_2h if has_history else None),
+            baseline_demand_2h=item.baseline_demand,
         )
         donors = [
             Donor(

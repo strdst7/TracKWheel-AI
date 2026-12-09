@@ -106,6 +106,12 @@ class RiskEngine:
         per_hour = demand / 2.0
         time_to_stockout = (available / per_hour) if per_hour > 0 else None
 
+        history_note = (
+            f"2h consumption {observed_consumption_2h} vs {baseline_demand_2h} baseline"
+            if observed_consumption_2h is not None and baseline_demand_2h
+            else None
+        )
+
         # The explanation answers "why is the risk 91%?" from the same quantities
         # the curve uses, so it can never drift from the number it explains.
         clauses = [
@@ -120,6 +126,8 @@ class RiskEngine:
             clauses.append(f"consumption running {velocity_ratio - 1:+.0%} above baseline")
         if time_to_stockout is not None and time_to_stockout < 4:
             clauses.append(f"projected stock-out in ~{time_to_stockout:.1f}h")
+        if history_note:
+            clauses.append(history_note)
         explanation = ". ".join(clauses) + "."
 
         drivers: list[str] = []
@@ -138,8 +146,8 @@ class RiskEngine:
             drivers.append(f"Projected stock-out in ~{time_to_stockout:.1f}h at current draw")
         if freshness_minutes > 12:
             drivers.append(f"Last RFID read {freshness_minutes:.0f} min ago — confidence reduced")
-        if observed_consumption_2h is not None and baseline_demand_2h:
-            drivers.append(f"2h consumption {observed_consumption_2h} vs {baseline_demand_2h} baseline")
+        if history_note:
+            drivers.append(history_note)
 
         return RiskBreakdown(
             score=score,

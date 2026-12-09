@@ -10,7 +10,7 @@ from app.config import get_settings
 from app.deps import get_engine
 from app.routers import demo, read, workflow, ws
 from app.services.simulator import simulator
-from trackwise_ai.catalog import CATEGORIES, FACILITY, LOCATIONS
+from trackwise_ai.catalog import CATEGORIES, CATEGORY_BY_ID, FACILITY, LOCATIONS
 
 logging.basicConfig(level=logging.INFO, format="%(asctime)s %(levelname)s %(name)s %(message)s")
 
@@ -76,6 +76,14 @@ def meta() -> dict:
             "metrics": engine.forecaster.metrics,
             "model": "gradient-boosted routine-demand regression + calibrated logistic risk curve",
             "risk_thresholds": {"healthy": "<35", "at_risk": "35-70", "critical": ">=70"},
+            "golden_values": {
+                "surge": {"available": 8, "expected_demand": 15, "risk": 91},
+                "after_transfer": {"available": 12, "expected_demand": 15, "risk": 11},
+            },
+            "calibration": {
+                "risk_midpoint": CATEGORY_BY_ID["wheelchair"].risk_midpoint,
+                "risk_steepness": CATEGORY_BY_ID["wheelchair"].risk_steepness,
+            },
         },
         "network": engine.network().model_dump(mode="json"),
     }
