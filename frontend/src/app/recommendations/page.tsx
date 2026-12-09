@@ -16,7 +16,7 @@ const HISTORY_TONE: Record<string, "healthy" | "brand" | "warn" | "neutral"> = {
 };
 
 export default function RecommendationsPage() {
-  const { state, mode } = useOps();
+  const { state, mode, busy, createTask } = useOps();
   if (!state) return null;
 
   // Read-only view: every number comes from the pushed snapshot. Offline mode
@@ -40,7 +40,12 @@ export default function RecommendationsPage() {
       {state.recommendations.length > 0 ? (
         <div className="space-y-3">
           {state.recommendations.map((rec) => (
-            <RecommendationCard key={rec.id} rec={rec} />
+            <RecommendationCard
+              key={rec.id}
+              rec={rec}
+              busy={busy === rec.id}
+              onDispatch={createTask}
+            />
           ))}
         </div>
       ) : (

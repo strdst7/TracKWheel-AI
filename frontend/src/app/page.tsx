@@ -1,5 +1,6 @@
 "use client";
 
+import Link from "next/link";
 import { Accessibility, Building2, ClipboardList, Clock, Radio, Sparkles, type LucideIcon } from "lucide-react";
 
 import { EventFeed } from "@/components/event-feed";
@@ -26,6 +27,14 @@ const STATUS_META: Array<{
   { id: "maintenance", label: "Maintenance", tone: "neutral", dot: "bg-ink-muted" },
 ];
 
+const TASK_TONE: Record<string, "healthy" | "brand" | "warn" | "neutral" | "critical"> = {
+  created: "neutral",
+  assigned: "warn",
+  accepted: "brand",
+  completed: "healthy",
+  cancelled: "critical",
+};
+
 export default function DashboardPage() {
   const { state } = useOps();
   if (!state) return null;
@@ -35,6 +44,10 @@ export default function DashboardPage() {
   const wheelchairs = LOCATIONS.map((zone) =>
     state.inventory.find((item) => item.location_id === zone.id && item.category_id === "wheelchair"),
   ).filter((item): item is InventoryItem => Boolean(item));
+
+  const openTasks = state.tasks
+    .filter((task) => ["created", "assigned", "accepted"].includes(task.status))
+    .slice(0, 3);
 
   return (
     <>
@@ -122,7 +135,47 @@ export default function DashboardPage() {
                 message="No open recommendations. Trigger the Ward B surge to see the AI plan."
               />
             )}
-            <Placeholder icon={ClipboardList} title="Workforce tasks" message="No workforce tasks yet. Arrives in Phase 4." />
+            {openTasks.length > 0 ? (
+              <Card>
+                <CardHeader
+                  title="Workforce tasks"
+                  subtitle="Dispatched to the logistics team"
+                  action={
+                    <Link href="/tasks" className="text-[11px] font-medium text-brand hover:underline">
+                      View all →
+                    </Link>
+                  }
+                />
+                <CardBody className="space-y-2">
+                  {openTasks.map((task) => (
+                    <div
+                      key={task.id}
+                      className="flex items-center justify-between gap-2 rounded-lg bg-canvas px-3 py-2"
+                    >
+                      <div className="min-w-0">
+                        <p className="truncate text-[12px] font-medium text-ink">{task.title}</p>
+                        <p className="truncate text-[10px] text-ink-muted">
+                          {task.quantity} {task.category_id} · {task.from_location_name} →{" "}
+                          {task.to_location_name}
+                        </p>
+                      </div>
+                      <div className="flex shrink-0 items-center gap-1.5">
+                        <span className="text-[10px] text-ink-muted">
+                          {task.assigned_to ?? "Unassigned"}
+                        </span>
+                        <Badge tone={TASK_TONE[task.status] ?? "neutral"}>{task.status}</Badge>
+                      </div>
+                    </div>
+                  ))}
+                </CardBody>
+              </Card>
+            ) : (
+              <Placeholder
+                icon={ClipboardList}
+                title="Workforce tasks"
+                message="No open tasks. Dispatch an AI plan to start the loop."
+              />
+            )}
             <Placeholder icon={Building2} title="Digital twin" message="Twin view arrives in Phase 5." />
           </div>
         </div>
