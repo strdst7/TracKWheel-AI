@@ -79,6 +79,11 @@ CREATE TABLE IF NOT EXISTS recommendations (
     available_before   INTEGER NOT NULL,
     available_after    INTEGER NOT NULL,
     expected_demand    INTEGER NOT NULL,
+    donor_risk_before  DOUBLE PRECISION NOT NULL DEFAULT 0,
+    donor_risk_after   DOUBLE PRECISION NOT NULL DEFAULT 0,
+    donor_available_before INTEGER NOT NULL DEFAULT 0,
+    donor_available_after  INTEGER NOT NULL DEFAULT 0,
+    donor_expected_demand  INTEGER NOT NULL DEFAULT 0,
     handling_minutes   INTEGER NOT NULL DEFAULT 10,
     rationale          JSONB NOT NULL DEFAULT '[]'::jsonb,
     title              VARCHAR(255) NOT NULL,
@@ -89,6 +94,14 @@ CREATE TABLE IF NOT EXISTS recommendations (
 );
 CREATE INDEX IF NOT EXISTS ix_recommendations_status ON recommendations (status);
 CREATE INDEX IF NOT EXISTS ix_recommendations_category ON recommendations (category_id);
+
+-- Existing databases (create_all does not alter): add the donor projection once.
+-- ALTER TABLE recommendations
+--     ADD COLUMN IF NOT EXISTS donor_risk_before DOUBLE PRECISION NOT NULL DEFAULT 0,
+--     ADD COLUMN IF NOT EXISTS donor_risk_after DOUBLE PRECISION NOT NULL DEFAULT 0,
+--     ADD COLUMN IF NOT EXISTS donor_available_before INTEGER NOT NULL DEFAULT 0,
+--     ADD COLUMN IF NOT EXISTS donor_available_after INTEGER NOT NULL DEFAULT 0,
+--     ADD COLUMN IF NOT EXISTS donor_expected_demand INTEGER NOT NULL DEFAULT 0;
 
 CREATE TABLE IF NOT EXISTS tasks (
     id                 VARCHAR(64) PRIMARY KEY,

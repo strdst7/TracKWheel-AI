@@ -90,6 +90,11 @@ class Recommendation(BaseModel):
     available_before: int
     available_after: int
     expected_demand: int
+    donor_risk_before: float = 0.0
+    donor_risk_after: float = 0.0
+    donor_available_before: int = 0
+    donor_available_after: int = 0
+    donor_expected_demand: int = 0
     handling_minutes: int
     rationale: list[str] = Field(default_factory=list)
     title: str

@@ -10,6 +10,8 @@ from fastapi.testclient import TestClient
 from app.config import get_settings
 from app.deps import get_engine, reset_engine
 from app.main import app
+from app.models import RecommendationRow
+from app.schemas import Recommendation
 from app.store import reset_store
 
 ROOT = Path(__file__).resolve().parents[2]
@@ -342,3 +344,17 @@ def test_artifact_backed_model_loads(client, monkeypatch):
         get_settings.cache_clear()
         reset_store()
         reset_engine()
+
+
+def test_recommendation_contract_matches_the_sql_row():
+    # The SQL adapter persists Recommendation with RecommendationRow(**model_dump()),
+    # so a Pydantic field without a matching column is a runtime failure waiting
+    # to happen. Pin both sides plus the reference DDL to one another.
+    assert set(Recommendation.model_fields) == {
+        column.name for column in RecommendationRow.__table__.columns
+    }
+
+    schema = (ROOT / "database" / "schema.sql").read_text()
+    recommendations_ddl = schema.split("CREATE TABLE IF NOT EXISTS tasks")[0]
+    for name in Recommendation.model_fields:
+        assert name in recommendations_ddl, f"{name} missing from database/schema.sql"
