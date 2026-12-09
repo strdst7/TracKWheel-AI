@@ -11,12 +11,17 @@ from __future__ import annotations
 from dataclasses import dataclass, field
 
 from trackwise_ai.catalog import Category
-from trackwise_ai.risk import HEALTHY_MAX, RiskEngine
+from trackwise_ai.risk import HEALTHY_MAX, RiskBreakdown, RiskEngine
 
 #: A plan must leave the receiving ward below this residual risk. 15 is used
 #: rather than the 35 "healthy" band edge so that a single forecast error cannot
 #: re-trigger the alert an hour later.
 TARGET_RESIDUAL_RISK = 15.0
+
+#: No donor may be pushed to (or past) this risk by a transfer. It is the same
+#: gate the engine uses to open a plan (score >= 45), so a donor kept below it
+#: cannot become the next shortage in the same refresh.
+MAX_DONOR_RISK_AFTER = 45.0
 
 
 @dataclass(frozen=True)
@@ -26,6 +31,9 @@ class Donor:
     available: int
     expected_demand: int
     safety_units: int = 1
+    occupancy_ratio: float = 0.8
+    velocity_ratio: float = 1.0
+    freshness_minutes: float = 2.0
 
     @property
     def surplus(self) -> int:
@@ -51,6 +59,11 @@ class RecommendationPlan:
     available_before: int
     available_after: int
     expected_demand: int
+    donor_risk_before: float
+    donor_risk_after: float
+    donor_available_before: int
+    donor_available_after: int
+    donor_expected_demand: int
     handling_minutes: int
     rationale: list[str] = field(default_factory=list)
     title: str = ""
@@ -75,6 +88,11 @@ class RecommendationPlan:
             "available_before": self.available_before,
             "available_after": self.available_after,
             "expected_demand": self.expected_demand,
+            "donor_risk_before": round(self.donor_risk_before, 1),
+            "donor_risk_after": round(self.donor_risk_after, 1),
+            "donor_available_before": self.donor_available_before,
+            "donor_available_after": self.donor_available_after,
+            "donor_expected_demand": self.donor_expected_demand,
             "handling_minutes": self.handling_minutes,
             "rationale": list(self.rationale),
             "title": self.title,
@@ -90,6 +108,17 @@ def _priority_for(risk: float) -> str:
     if risk >= HEALTHY_MAX:
         return "P3"
     return "P4"
+
+
+def _donor_risk(category: Category, donor: Donor, available: int) -> RiskBreakdown:
+    return RiskEngine.score(
+        category,
+        max(available, 0),
+        donor.expected_demand,
+        occupancy_ratio=donor.occupancy_ratio,
+        velocity_ratio=donor.velocity_ratio,
+        freshness_minutes=donor.freshness_minutes,
+    )
 
 
 def recommend_transfer(
@@ -145,6 +174,8 @@ def recommend_transfer(
 
     risk_after = best_risk
     coverage_after = (available + best_qty) / max(expected_demand, 1)
+    donor_before = _donor_risk(category, donor, donor.available)
+    donor_after = _donor_risk(category, donor, donor.available - best_qty)
 
     rationale = [
         f"Coverage {risk_before.coverage:.0%} -> {coverage_after:.0%} "
@@ -193,6 +224,11 @@ def recommend_transfer(
         available_before=available,
         available_after=available + best_qty,
         expected_demand=expected_demand,
+        donor_risk_before=donor_before.score,
+        donor_risk_after=donor_after.score,
+        donor_available_before=donor.available,
+        donor_available_after=donor.available - best_qty,
+        donor_expected_demand=donor.expected_demand,
         handling_minutes=category.handling_minutes * best_qty,
         rationale=rationale,
         title=title,
