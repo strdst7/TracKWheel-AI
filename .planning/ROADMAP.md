@@ -100,7 +100,19 @@ Wave structure: Wave 1 → 02-01 · Wave 2 → 02-02 *(blocked on Wave 1)* · Wa
   3. Unsafe plans (donor would become the next shortage) are refused.
   4. The Ward B smoke path runs: reset → surge → recommendation appears with generated numbers.
   5. The Recommendations view renders the plan detail and confidence.
-**Plans**: TBD
+**Plans**: 3 plans
+
+Plans:
+- [ ] 03-01-PLAN.md — Safe donor planning core: donor projections, risk-aware selection, refusal and unit proof
+- [ ] 03-02-PLAN.md — Contract, persistence and engine wiring: donor telemetry, Ward B smoke path, refusal and idempotence API tests
+- [ ] 03-03-PLAN.md — Recommendations view: contract mirror, donor impact card, store-driven page and dashboard top plan
+
+Wave structure: Wave 1 → 03-01 · Wave 2 → 03-02 *(blocked on Wave 1)* · Wave 3 → 03-03 *(blocked on Waves 1–2)*
+
+Cross-cutting constraints:
+- Both projections (shortage zone and donor) must survive every layer: planner → API → UI (03-01, 03-02, 03-03)
+- Unsafe donor plans are refused at the planner level and proven again at the API level (03-01, 03-02)
+- No client-side risk maths: the browser only formats backend numbers (03-03)
 
 ### Phase 4: Workforce Action
 **Goal**: Close the loop: the recommendation becomes a task that is assigned, accepted and completed, moving stock exactly once.
@@ -172,7 +184,7 @@ Phases execute in numeric order: 1 → 2 → 3 → 4 → 5 → 6 → 7 → 8
 |-------|----------------|--------|-----------|
 | 1. Scope Lock & Live Wheelchair Visibility | 4/4 | Complete    | 2026-12-09 |
 | 2. AI Prediction Engine | 3/3 | Complete   | 2026-12-09 |
-| 3. Recommendation Engine | 0/TBD | Not started | - |
+| 3. Recommendation Engine | 0/3 | Not started | - |
 | 4. Workforce Action | 0/TBD | Not started | - |
 | 5. Digital Twin & Experience | 0/TBD | Not started | - |
 | 6. Real-Time Connectivity & Ultra5G Validation | 0/TBD | Not started | - |
